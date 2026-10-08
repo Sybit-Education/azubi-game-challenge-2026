@@ -7,6 +7,7 @@ import { positionAccessibleControls } from '../../accessibility/positionControls
 import { preserveNativeKeyboard } from '../../accessibility/nativeKeyboard.js';
 
 import InputManager from '../../objects/InputManager.js';
+import { tutorial } from '../../tutorial/Tutorial.js';
 import {
   createSelectionOutline,
   updateSelectionOutline,
@@ -82,6 +83,7 @@ export default class MenuScene extends Phaser.Scene {
     const settingsBtn = document.getElementById('settings-btn');
     const creditBtn = document.getElementById('credit-btn');
     const leaderboardBtn = document.getElementById('leaderboard-btn');
+    const tutorialBtn = document.getElementById('tutorial-btn');
     const menu = document.getElementById('accessible-ui');
     menu.hidden = false;
 
@@ -111,7 +113,7 @@ export default class MenuScene extends Phaser.Scene {
       this.scene.start('LeaderboardScene');
     };
     leaderboardBtn.addEventListener('click', openLeaderboard);
-    [playBtn, multiplayerBtn, settingsBtn, creditBtn, leaderboardBtn].forEach((button) =>
+    [playBtn, multiplayerBtn, settingsBtn, creditBtn, leaderboardBtn, tutorialBtn].forEach((button) =>
       preserveNativeKeyboard(this, button),
     );
 
@@ -135,6 +137,7 @@ export default class MenuScene extends Phaser.Scene {
       settingsBtn.removeEventListener('click', openSettings);
       creditBtn.removeEventListener('click', openCredits);
       leaderboardBtn.removeEventListener('click', openLeaderboard);
+      tutorialBtn.removeEventListener('click', openTutorial);
       menu.hidden = true;
     });
 
@@ -422,12 +425,24 @@ export default class MenuScene extends Phaser.Scene {
     };
 
     // Click events
+    const openTutorial = () => {
+      playMenuClick(this);
+      tutorial.open(this, {
+        targets: { play: this.play_button, settings: settings_button, tutorial: howToPlayButton },
+        startGame,
+        returnFocus: tutorialBtn,
+      });
+    };
+    tutorialBtn.addEventListener('click', openTutorial);
+    howToPlayButton.on('pointerdown', openTutorial);
+
     positionAccessibleControls(this, [
       [playBtn, this.play_button],
       [multiplayerBtn, twoPlayerButton],
       [settingsBtn, settings_button],
       [creditBtn, creditsButton],
       [leaderboardBtn, leaderboardButton],
+      [tutorialBtn, howToPlayButton],
     ]);
 
     this.play_button.on('pointerdown', startGame);
@@ -445,13 +460,19 @@ export default class MenuScene extends Phaser.Scene {
       'settings-btn',
       'credit-btn',
       'leaderboard-btn',
+      'tutorial-btn',
     ]);
 
     // Menu button array and selected index
     this.menuButtons = [
       { button: this.play_button, y: playOriginalY, action: startGame },
       { button: settings_button, y: settingsOriginalY, action: openSettings },
-      { button: howToPlayButton, y: howToPlayOriginalY, scale: howToPlayScale },
+      {
+        button: howToPlayButton,
+        y: howToPlayOriginalY,
+        scale: howToPlayScale,
+        action: openTutorial,
+      },
       {
         button: leaderboardButton,
         y: footer_btn_y,
