@@ -9,7 +9,8 @@ import secondChristmasSound from './menu/winter-wind.mp3?url';
 import normalMenuMusicUrl from './music/normalMenu.mp3?url';
 import christmasMenuMusicUrl from './music/christmasMenu.mp3?url';
 import christmasGameplayMusicUrl from './music/christmasGameplay.mp3?url';
-import normalGameplayMusicUrl from './music/normal-gameplay.mp3?url';
+import normalGameplayBeginningUrl from './music/normal-gameplay-beginning.wav?url';
+import normalGameplayLoopUrl from './music/normal-gameplay-infinite-loop.wav?url';
 import collectCoinUrl from './gameplay/collect-coin.mp3?url';
 import collectExtraLifeUrl from './gameplay/collect-extra-life.mp3?url';
 import coinMultiplierPickedUpUrl from './gameplay/coin-multiplier-picked-up.mp3?url';
@@ -87,7 +88,8 @@ export function preloadSceneMusic(scene, key) {
       loadSound(scene, key, christmasGameplayMusicUrl);
       break;
     case 'normal-gameplay-music':
-      loadSound(scene, key, normalGameplayMusicUrl);
+      loadSound(scene, 'normal-gameplay-beginning', normalGameplayBeginningUrl);
+      loadSound(scene, 'normal-gameplay-infinite-loop', normalGameplayLoopUrl);
       break;
   }
 }
@@ -125,9 +127,10 @@ export function continueSceneMusic(scene, key) {
   claimMusic(scene);
 }
 
-export function playSceneMusic(scene, key, volume) {
+export function playSceneMusic(scene, key, volume, loopKey = null) {
   // Already playing (taken over from the previous scene): keep it going, no restart
   if (currentMusic?.key === key) {
+    currentMusic.volume = volume;
     currentMusic.sound.setVolume(volume);
     if (currentMusic.owner !== scene) claimMusic(scene);
     // Restart it if something stopped it in the meantime
@@ -136,9 +139,21 @@ export function playSceneMusic(scene, key, volume) {
   }
 
   stopCurrentMusic(scene);
-  const sound = scene.sound.add(key, { loop: true, volume });
-  const startMusic = () => sound.play();
-  currentMusic = { key, sound, owner: null, startMusic };
+  const sound = scene.sound.add(key, { loop: loopKey === null, volume });
+  const music = { key, sound, owner: null, startMusic: null, volume };
+  const startMusic = () => {
+    if (loopKey) {
+      sound.once('complete', () => {
+        if (currentMusic !== music) return;
+        sound.destroy();
+        music.sound = scene.sound.add(loopKey, { loop: true, volume: music.volume });
+        music.sound.play();
+      });
+    }
+    sound.play();
+  };
+  music.startMusic = startMusic;
+  currentMusic = music;
 
   // The first menu may open before the browser allows audio playback.
   if (scene.sound.locked) {

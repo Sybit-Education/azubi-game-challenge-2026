@@ -177,7 +177,12 @@ export default class GameScene extends Phaser.Scene {
     if (this.registry.get('gameMode') === 'christmas') {
       playSceneMusic(this, 'christmas-gameplay-music', musicVolume);
     } else {
-      playSceneMusic(this, 'normal-gameplay-music', musicVolume);
+      playSceneMusic(
+        this,
+        'normal-gameplay-beginning',
+        musicVolume,
+        'normal-gameplay-infinite-loop',
+      );
     }
     const scaleFactor = Math.min(this.scale.width / 1920, this.scale.height / 1080);
 
