@@ -186,7 +186,7 @@ export default class CarPassBy {
 
     // Distance controls volume; the side controls stereo (-1 left, +1 right).
     const pan = clamp(distanceX / (roadWidth / 2), -1, 1);
-    const volume = 0.35 * clamp(1 - distance / hearingRange, 0, 1);
+    const volume = 0.2 * clamp(1 - distance / hearingRange, 0, 1);
     entry.sound.setPan(pan);
     entry.sound.setVolume(volume);
   }
