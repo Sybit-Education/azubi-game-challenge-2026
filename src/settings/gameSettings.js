@@ -4,9 +4,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   accessibilityMode: false,
   gameMode: 'standard', // 'standard' | 'christmas'
   vibration: 'full', // 'full' | 'reduced' (highlights only) | 'off'
+  // 'joystick': only the stick: left / right steer, up = gas, down = brake (SL/SR unused)
+  // 'pedals':   SL brakes, SR gives gas, the stick only steers
+  joyConControls: 'joystick',
 });
 
 export const VIBRATION_LEVELS = Object.freeze(['full', 'reduced', 'off']);
+export const JOYCON_CONTROLS = Object.freeze(['joystick', 'pedals']);
 
 function isValidGameMode(value) {
   return value === 'standard' || value === 'christmas';
@@ -26,6 +30,9 @@ function normalizeSettings(settings) {
     vibration: isValidVibration(settings?.vibration)
       ? settings.vibration
       : DEFAULT_SETTINGS.vibration,
+    joyConControls: JOYCON_CONTROLS.includes(settings?.joyConControls)
+      ? settings.joyConControls
+      : DEFAULT_SETTINGS.joyConControls,
   };
 
   return normalized;

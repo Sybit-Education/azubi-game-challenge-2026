@@ -207,6 +207,10 @@ function readPad(pad) {
     up: stick.up || Boolean(dpad.up),
     down: stick.down || Boolean(dpad.down),
     stickX: Number(axisX) || 0,
+    // Stick only (no D-pad): gas / brake with the 'joystick' setting (see padPedals)
+    stickUp: stick.up,
+    stickDown: stick.down,
+    // SL / SR, held state: brake / gas with the 'pedals' setting (see padPedals)
     shoulderLeft: Boolean(pad?.shoulders?.[0]),
     shoulderRight: Boolean(pad?.shoulders?.[1]),
     buttons: Array.from({ length: BUTTON_COUNT }, (_, index) => Boolean(pad?.buttons?.[index])),
@@ -215,6 +219,19 @@ function readPad(pad) {
   };
 }
 
+// Gas / brake on the pad, depending on the Joy-Con controls setting (steering is the
+// same in both: stick / D-pad, see padSteerHeld):
+// 'joystick': stick up = gas, stick down = brake, SL / SR do nothing
+// 'pedals':   SR = gas, SL = brake
+function padPedals(pad, joyConControls) {
+  const pedals = joyConControls === 'pedals';
+  return {
+    accelerate: pedals ? pad.shoulderRight : pad.stickUp,
+    brake: pedals ? pad.shoulderLeft : pad.stickDown,
+  };
+}
+
+// True while anything on the pad is pressed or pushed.
 function padFlags(state) {
   return [
     state.left,
@@ -425,8 +442,12 @@ export default class InputManager {
 
     // left / right: held keys. padSteerLeft / padSteerRight: held controller, which
     // Car turns into one lane per push. Menus use padLeft / padRight instead.
+    // accelerate / brake on the pad depend on the Joy-Con controls setting (see padPedals).
     const steerP1 = this.padSteerHeld(1, padP1);
     const steerP2 = this.padSteerHeld(2, padP2);
+    const joyConControls = this.scene.registry.get('joyConControls');
+    const pedalsP1 = padPedals(padP1, joyConControls);
+    const pedalsP2 = padPedals(padP2, joyConControls);
     this.getControlsP1 = {
       left: this.keys.leftP1.isDown,
       right: this.keys.rightP1.isDown,
@@ -434,8 +455,8 @@ export default class InputManager {
       padSteerRight: steerP1.right,
       up: this.keys.upP1.isDown || padP1.up,
       down: this.keys.downP1.isDown || padP1.down,
-      accelerate: this.keys.upP1.isDown || padP1.shoulderRight,
-      brake: this.keys.downP1.isDown || padP1.shoulderLeft,
+      accelerate: this.keys.upP1.isDown || pedalsP1.accelerate,
+      brake: this.keys.downP1.isDown || pedalsP1.brake,
       padLeft: padP1.left,
       padRight: padP1.right,
       padUp: padP1.up,
@@ -456,8 +477,8 @@ export default class InputManager {
       padSteerRight: steerP2.right,
       up: this.keys.upP2.isDown || padP2.up,
       down: this.keys.downP2.isDown || padP2.down,
-      accelerate: this.keys.upP2.isDown || padP2.shoulderRight,
-      brake: this.keys.downP2.isDown || padP2.shoulderLeft,
+      accelerate: this.keys.upP2.isDown || pedalsP2.accelerate,
+      brake: this.keys.downP2.isDown || pedalsP2.brake,
       padLeft: padP2.left,
       padRight: padP2.right,
       padUp: padP2.up,
