@@ -23,12 +23,12 @@ export default class LeaderboardScene extends Phaser.Scene {
     super('LeaderboardScene');
   }
 
-  // Preloads menu audio and the images used by the leaderboard scene.
   // Keeps the menu music playing instead of restarting it (see continueSceneMusic)
   init() {
     continueSceneMusic(this);
   }
 
+  // Preloads menu audio and the images used by the leaderboard scene.
   preload() {
     preloadMenuSounds(this);
     preloadButtonPrompts(this);

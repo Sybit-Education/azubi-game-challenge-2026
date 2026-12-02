@@ -130,6 +130,8 @@ export function playSceneMusic(scene, key, volume) {
   if (currentMusic?.key === key) {
     currentMusic.sound.setVolume(volume);
     if (currentMusic.owner !== scene) claimMusic(scene);
+    // Restart it if something stopped it in the meantime
+    if (!currentMusic.sound.isPlaying && !scene.sound.locked) currentMusic.sound.play();
     return;
   }
 

@@ -24,12 +24,12 @@ export default class MenuScene extends Phaser.Scene {
     super('MenuScene');
   }
 
-  // Pre load images
   // Keeps the menu music playing instead of restarting it (see continueSceneMusic)
   init() {
     continueSceneMusic(this, 'normal-menu-music');
   }
 
+  // Pre load images
   preload() {
     preloadMenuSounds(this);
     preloadSceneMusic(this, 'normal-menu-music');

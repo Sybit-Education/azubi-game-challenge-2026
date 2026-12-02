@@ -23,12 +23,12 @@ export default class ChristmasScene extends Phaser.Scene {
     super('ChristmasScene');
   }
 
-  // Pre load images
   // Keeps the menu music playing instead of restarting it (see continueSceneMusic)
   init() {
     continueSceneMusic(this, 'christmas-menu-music');
   }
 
+  // Pre load images
   preload() {
     preloadMenuSounds(this);
     preloadSceneMusic(this, 'christmas-menu-music');
