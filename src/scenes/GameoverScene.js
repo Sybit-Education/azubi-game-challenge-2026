@@ -19,6 +19,15 @@ import {
   saveLeaderboard,
 } from '../utils/leaderboardSecurity.js';
 
+function parseResultNumber(value) {
+  const validType = typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
+  const number = validType ? Number(value) : NaN;
+  if (!Number.isFinite(number) || number < 0) {
+    throw new TypeError('Invalid game-over result');
+  }
+  return number;
+}
+
 export default class GameoverScene extends Phaser.Scene {
   // Constructor
   constructor() {
@@ -28,23 +37,12 @@ export default class GameoverScene extends Phaser.Scene {
   // On init
   init(data) {
     this.isMultiplayer = data?.isMultiplayer ?? false;
-    this.distance = Number(data.distance);
-    this.score = Number(data.score);
-    this.distance2 = data.distance2 == null ? null : Number(data.distance2);
-    this.score2 = data.score2 == null ? null : Number(data.score2);
-    if (
-      data.distance == null ||
-      data.score == null ||
-      !Number.isFinite(this.distance) ||
-      !Number.isFinite(this.score) ||
-      (this.isMultiplayer &&
-        (this.distance2 === null ||
-          this.score2 === null ||
-          !Number.isFinite(this.distance2) ||
-          !Number.isFinite(this.score2)))
-    ) {
-      throw new TypeError('Invalid game-over result');
-    }
+    this.distance = Number(parseResultNumber(data.distance).toFixed(2));
+    this.score = parseResultNumber(data.score);
+    this.distance2 = this.isMultiplayer
+      ? Number(parseResultNumber(data.distance2).toFixed(2))
+      : null;
+    this.score2 = this.isMultiplayer ? parseResultNumber(data.score2) : null;
     this.blind = data?.blind === true;
   }
 

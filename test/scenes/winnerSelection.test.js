@@ -48,6 +48,7 @@ for (const { first, second, winner } of [
   { first: ['9.99', 100], second: ['10.00', 0], winner: 2 },
   { first: ['1.20', 100], second: ['1.20', 50], winner: 1 },
   { first: ['1.20', 50], second: ['1.20', 100], winner: 2 },
+  { first: [1.234, 50], second: [1.233, 100], winner: 2 },
 ]) {
   test(`distance ${first[0]}/${second[0]} and score ${first[1]}/${second[1]} select player ${winner}`, async () => {
     const { scene, elements } = createScene();
@@ -66,23 +67,28 @@ for (const { first, second, winner } of [
   });
 }
 
-test('equal distances and scores show an accessible draw instead of a winner', async () => {
+test('equal displayed distances and scores show an accessible draw instead of a winner', async () => {
   const { scene, elements } = createScene();
-  scene.init({ distance: '1.20', score: 0, distance2: '1.20', score2: 0, isMultiplayer: true });
+  scene.init({ distance: 1.234, score: 0, distance2: 1.233, score2: 0, isMultiplayer: true });
   await scene.create();
 
   assert.equal(scene.title.text, 'DRAW');
   assert.match(elements['game-over-title'].textContent, /draw/i);
+  assert.equal(elements['final-distance'].textContent, 'player 1: 1.23, player 2: 1.23');
   scene.events.emit('shutdown');
 });
 
 test('invalid results are rejected instead of being announced as a draw', () => {
   const { scene } = createScene();
-  assert.throws(
-    () =>
-      scene.init({ distance: 'invalid', score: 0, distance2: 1, score2: 0, isMultiplayer: true }),
-    /invalid game-over result/i,
-  );
+  for (const result of [
+    { distance: 'invalid', score: 0 },
+    { distance: '', score: 0 },
+    { distance: 0, score: false },
+    { distance: -1, score: 0 },
+    { distance: 0, score: 0, distance2: 0, score2: -1, isMultiplayer: true },
+  ]) {
+    assert.throws(() => scene.init(result), /invalid game-over result/i);
+  }
 });
 
 test('distances are numeric but remain displayed with two decimal places', async () => {
