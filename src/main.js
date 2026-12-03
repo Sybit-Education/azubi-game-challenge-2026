@@ -10,13 +10,15 @@ import ChristmasScene from './scenes/Menus/ChristmasScene.js';
 import BootScene from './scenes/Menus/BootScene.js';
 import LeaderboardScene from './scenes/LeaderboardScene.js';
 import NameInputScene from './scenes/Menus/NameInputScene.js';
+import { getScaleConfig } from './kioskScale.js';
+
+const scale = getScaleConfig(Phaser.Scale, window.location.search);
+document.body.classList.toggle('kiosk-mode', scale.mode === Phaser.Scale.FIT);
 
 // Global phaser config
 const config = {
   type: Phaser.AUTO,
-  scale: {
-    mode: Phaser.Scale.RESIZE,
-  },
+  scale,
 
   backgroundColor: '#000000',
   physics: {
