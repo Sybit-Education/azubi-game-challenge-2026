@@ -180,9 +180,15 @@ test('a failed save does not prevent the next result from being saved', async (t
 function createScene() {
   const scene = new GameoverScene();
   const elements = Object.fromEntries(
-    ['game-over-ui', 'game-status', 'final-score', 'final-distance', 'retry', 'back-to-home'].map(
-      (id) => [id, new FakeElement()],
-    ),
+    [
+      'game-over-ui',
+      'game-over-title',
+      'game-status',
+      'final-score',
+      'final-distance',
+      'retry',
+      'back-to-home',
+    ].map((id) => [id, new FakeElement()]),
   );
   globalThis.document = {
     fonts: { load: async () => [] },
