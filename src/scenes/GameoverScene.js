@@ -19,6 +19,15 @@ import {
   saveLeaderboard,
 } from '../utils/leaderboardSecurity.js';
 
+function parseResultNumber(value) {
+  const validType = typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
+  const number = validType ? Number(value) : NaN;
+  if (!Number.isFinite(number) || number < 0) {
+    throw new TypeError('Invalid game-over result');
+  }
+  return number;
+}
+
 export default class GameoverScene extends Phaser.Scene {
   // Constructor
   constructor() {
@@ -27,11 +36,13 @@ export default class GameoverScene extends Phaser.Scene {
 
   // On init
   init(data) {
-    this.distance = data.distance;
-    this.score = data.score;
-    this.distance2 = data.distance2; //added player 2 score and distance
-    this.score2 = data.score2;
     this.isMultiplayer = data?.isMultiplayer ?? false;
+    this.distance = Number(parseResultNumber(data.distance).toFixed(2));
+    this.score = parseResultNumber(data.score);
+    this.distance2 = this.isMultiplayer
+      ? Number(parseResultNumber(data.distance2).toFixed(2))
+      : null;
+    this.score2 = this.isMultiplayer ? parseResultNumber(data.score2) : null;
     this.blind = data?.blind === true;
   }
 
@@ -160,11 +171,23 @@ export default class GameoverScene extends Phaser.Scene {
     gameOverUi.hidden = false;
 
     // Fill in data
+    const firstDistance = this.distance.toFixed(2);
+    const secondDistance = this.isMultiplayer ? this.distance2.toFixed(2) : null;
+    const comparison = this.isMultiplayer
+      ? this.distance - this.distance2 || this.score - this.score2
+      : 0;
+    const winner = comparison > 0 ? 1 : comparison < 0 ? 2 : 0;
+    const resultHeading = this.isMultiplayer
+      ? winner === 0
+        ? 'Draw'
+        : `Player ${winner} wins`
+      : 'Game over';
+    document.getElementById('game-over-title').textContent = resultHeading;
     finalScore.textContent = this.score;
-    distance.textContent = this.distance;
+    distance.textContent = firstDistance;
     if (this.isMultiplayer) {
       finalScore.textContent = `player 1: ${this.score}, player 2: ${this.score2}`;
-      distance.textContent = `player 1: ${this.distance}, player 2: ${this.distance2}`;
+      distance.textContent = `player 1: ${firstDistance}, player 2: ${secondDistance}`;
     }
 
     const totalScore = (this.score ?? 0) + (this.isMultiplayer ? (this.score2 ?? 0) : 0);
@@ -248,23 +271,19 @@ export default class GameoverScene extends Phaser.Scene {
 
     // Header
 
-    let winner = 0;
-
     if (this.isMultiplayer) {
-      if (this.score > this.score2) {
-        winner = 1;
-      } else if (this.distance > this.distance2) {
-        winner = 1;
-      } else if (this.score2 > this.score) {
-        winner = 2;
-      } else if (this.distance2 > this.distance) {
-        winner = 2;
-      }
-
-      if (winner === 1) {
-        this.title = this.add.image(this.width / 2, this.height / 3, 'p1-won-logo');
+      if (winner) {
+        this.title = this.add.image(this.width / 2, this.height / 3, `p${winner}-won-logo`);
       } else {
-        this.title = this.add.image(this.width / 2, this.height / 3, 'p2-won-logo');
+        this.title = this.add
+          .text(this.width / 2, this.height / 3, 'DRAW', {
+            fontFamily: 'Silkscreen',
+            fontSize: '100px',
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 6,
+          })
+          .setOrigin(0.5);
       }
     }
 
@@ -286,7 +305,7 @@ export default class GameoverScene extends Phaser.Scene {
 
     // Distance display
     this.distanceText = this.add
-      .text(this.width / 1.67, this.height / 2.2, ` ${this.distance} Km`, statsStyle)
+      .text(this.width / 1.67, this.height / 2.2, ` ${firstDistance} Km`, statsStyle)
       .setOrigin(0.5);
 
     // Score text
@@ -316,7 +335,7 @@ export default class GameoverScene extends Phaser.Scene {
 
       // Distance text
       this.distanceText2 = this.add
-        .text(this.width / 1.67, this.height / 2.2 + 40, ` ${this.distance2} Km`, statsStyle)
+        .text(this.width / 1.67, this.height / 2.2 + 40, ` ${secondDistance} Km`, statsStyle)
         .setOrigin(0.5);
     }
 
