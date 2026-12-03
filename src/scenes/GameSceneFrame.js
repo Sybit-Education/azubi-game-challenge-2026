@@ -1,5 +1,4 @@
 import { updateIceWarning, updateLaneDanger } from './GameSceneWarnings.js';
-import { safePlay } from '../../audio/safePlay.js';
 import { updateButtonPromptPressed } from '../objects/buttonPrompts.js';
 import EnemyCar from '../objects/EnemyCar.js';
 
@@ -10,25 +9,13 @@ function updatePlayer(scene, player, car, controls, delta) {
 
   if (player === 1) {
     const currentLane = scene.getPlayerLane(car);
-    let currentRoadEdge = null;
-
-    if (car.x <= car.leftLimit) {
-      currentRoadEdge = 'left';
-    } else if (car.x >= car.rightLimit) {
-      currentRoadEdge = 'right';
-    }
-
+    // Same check as the sparks, so the text and the scrape sound (updateRoadEdgeScrape)
+    // behave the same on both sides
+    const currentRoadEdge = car.getWallSide();
     const edgeChanged = currentRoadEdge !== scene.lastPlayerRoadEdge;
 
-    if (scene.registry.get('accessibility enabled')) {
-      if (edgeChanged && currentRoadEdge !== null) {
-        scene.gameStatus.textContent = `${currentRoadEdge} road edge`;
-        const pan = currentRoadEdge === 'left' ? -1 : 1;
-
-        // Cooldown prevents edge jitter from spamming sounds (and reduces mixer overhead).
-        safePlay(scene, 'road-edge-hit', { volume: 0.25, pan, cooldownMs: 120 });
-        safePlay(scene, 'collision-hit', { volume: 0.15, pan, cooldownMs: 120 });
-      }
+    if (scene.registry.get('accessibility enabled') && edgeChanged && currentRoadEdge !== null) {
+      scene.gameStatus.textContent = `${currentRoadEdge} road edge`;
     }
 
     scene.lastPlayerLane = currentLane;
@@ -50,12 +37,24 @@ function updateRoadEdgeScrape(scene) {
     (car) => car && !car.dead && car.boundaryParticles?.emitting,
   );
 
-  if (scraping) {
-    if (!scene.roadEdgeScrape.isPlaying && !scene.sound.locked) {
-      scene.roadEdgeScrape.play();
-    }
-  } else {
+  if (!scraping) {
     scene.roadEdgeScrape.stop();
+    return;
+  }
+
+  // With accessibility on, player 1 hears the scrape only from the side of the wall
+  // they hit (-1 = left ear, 1 = right ear); otherwise it plays in the middle.
+  let pan = 0;
+  const wallSide = scene.car.dead ? null : scene.car.getWallSide();
+  if (scene.registry.get('accessibility enabled') && wallSide) {
+    pan = wallSide === 'left' ? -1 : 1;
+  }
+
+  // play() resets the pan, so pass it in when starting and update it while playing
+  if (scene.roadEdgeScrape.isPlaying) {
+    scene.roadEdgeScrape.setPan(pan);
+  } else if (!scene.sound.locked) {
+    scene.roadEdgeScrape.play({ pan });
   }
 }
 

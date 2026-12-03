@@ -291,17 +291,26 @@ export default class Car extends Phaser.Physics.Arcade.Image {
     return this.scale / this.normalScale;
   }
 
+  // 'left' / 'right' while the car grinds along that road edge, otherwise null.
+  // touchingWall is set by bumpWall, because the tween can end a tiny bit off the exact limit
+  getWallSide() {
+    if (this.touchingWall) return this.touchingWall;
+    if (this.x <= this.leftLimit) return 'left';
+    if (this.x >= this.rightLimit) return 'right';
+    return null;
+  }
+
   update_boundary_particles() {
     const size = this.getSizeFactor();
+    const wallSide = this.getWallSide();
 
-    // touchingWall is set by bumpWall, because the tween can end a tiny bit off the exact limit
-    if (this.x === this.leftLimit || this.touchingWall === 'left') {
+    if (wallSide === 'left') {
       this.boundaryParticles.setPosition(
         this.x - this.displayWidth / 2 + 15 * size,
         this.y - 95 * size,
       );
       this.boundaryParticles.emitting = true;
-    } else if (this.x === this.rightLimit || this.touchingWall === 'right') {
+    } else if (wallSide === 'right') {
       this.boundaryParticles.setPosition(
         this.x + this.displayWidth / 2 - 15 * size,
         this.y - 95 * size,

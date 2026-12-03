@@ -31,7 +31,6 @@ import changeSizeUrl from './gameplay/change-size.wav?url';
 import collisionHitUrl from './gameplay/collision-hit.wav?url';
 import collisionImpactUrl from './gameplay/collision-impact.mp3?url';
 import collisionBangUrl from './gameplay/collision-bang.mp3?url';
-import roadEdgeHitUrl from './gameplay/road-edge-hit.wav?url';
 import roadEdgeScrapeUrl from './gameplay/road-edge-scrape.wav?url';
 import iceWarningUrl from './gameplay/ice-warning.wav?url';
 import duckQuack1Url from './gameplay/duck-quack-1.mp3?url';
@@ -198,7 +197,6 @@ export function preloadGameplaySounds(scene) {
   loadSound(scene, 'collision-hit', collisionHitUrl);
   loadSound(scene, 'collision-impact', collisionImpactUrl);
   loadSound(scene, 'collision-bang', collisionBangUrl);
-  loadSound(scene, 'road-edge-hit', roadEdgeHitUrl);
   loadSound(scene, 'road-edge-scrape', roadEdgeScrapeUrl);
   loadSound(scene, 'ice-warning', iceWarningUrl);
   loadSound(scene, 'gnomescream', gnomeScreamUrl);
