@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 
-const LANE_CHANGE_COOLDOWN_MS = 300; // Approximately 20 frames at 60 FPS.
+const LANE_CHANGE_COOLDOWN_MS = 300;
 
 // Texture keys for the blinkers and brake lights, per car skin.
 const LIGHT_TEXTURES = {

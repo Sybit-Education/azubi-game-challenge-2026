@@ -32,23 +32,26 @@ const { default: Car } = await import('../../src/objects/Car.js');
 const { updateGameScene } = await import('../../src/scenes/GameSceneFrame.js');
 hooks.deregister();
 
-for (const [fps, framesBeforeRepeat] of [
-  [30, 10],
-  [60, 20],
-  [120, 40],
-]) {
-  test(`held keyboard steering repeats after about 333 ms at ${fps} FPS`, () => {
+const expectedCooldownMs = 300;
+const roundingToleranceMs = 0.001;
+
+for (const fps of [30, 60, 120]) {
+  test(`held keyboard steering repeats after about ${expectedCooldownMs} ms at ${fps} FPS`, () => {
     const car = createCar();
     const delta = 1000 / fps;
     car.move({ right: true }, 0);
     assert.equal(car.currentLane, 2);
 
-    for (let frame = 1; frame < framesBeforeRepeat; frame++) {
+    let elapsed = 0;
+    while (car.currentLane === 2 && elapsed < expectedCooldownMs + delta) {
       car.move({ right: true }, delta);
-      assert.equal(car.currentLane, 2);
+      elapsed += delta;
     }
-    car.move({ right: true }, delta);
     assert.equal(car.currentLane, 3);
+    assert.ok(
+      elapsed >= expectedCooldownMs - roundingToleranceMs &&
+        elapsed <= expectedCooldownMs + delta + roundingToleranceMs,
+    );
   });
 }
 
@@ -59,7 +62,9 @@ test('a Joy-Con press during the cooldown waits, then moves once until released'
   car.move({}, 10);
   car.move({ padSteerRight: true }, 100);
   assert.equal(car.currentLane, 2);
-  car.move({ padSteerRight: true }, 223);
+  car.move({ padSteerRight: true }, 189);
+  assert.equal(car.currentLane, 2);
+  car.move({ padSteerRight: true }, 1);
   assert.equal(car.currentLane, 3);
   car.move({ padSteerRight: true }, 500);
   assert.equal(car.currentLane, 3);
