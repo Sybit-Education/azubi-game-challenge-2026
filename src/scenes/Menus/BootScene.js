@@ -28,6 +28,7 @@ export default class BootScene extends Phaser.Scene {
     this.registry.set('gameMode', settings.gameMode);
     this.registry.set('vibration', settings.vibration);
     rumble.setLevel(settings.vibration);
+    this.registry.set('joyConControls', settings.joyConControls);
 
     this.scene.start(settings.gameMode === 'christmas' ? 'ChristmasScene' : 'MenuScene');
   }

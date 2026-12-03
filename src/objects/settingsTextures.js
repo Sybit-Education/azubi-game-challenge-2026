@@ -22,6 +22,8 @@ const SWITCH_TEXT_CENTER = { on: 117, off: 215 };
 
 // Haptic feedback values, also used as the button labels
 export const HAPTIC_LABELS = { full: 'FULL', reduced: 'REDUCED', off: 'OFF' };
+// Joy-Con controls values, also used as the button labels
+export const JOYCON_CONTROLS_LABELS = { joystick: 'FULL JOYSTICK', pedals: 'SL/SR FOR PEDALS' };
 
 // Height of capital letters as a fraction of the font size, so text can be drawn with the
 // exact letter height of the images it replaces
@@ -57,10 +59,15 @@ function addTexture(scene, key, canvas) {
   scene.textures.addCanvas(key, canvas);
 }
 
-// A text label: letters `letterHeight` tall from the top of an `imageHeight` tall texture
+// A text label: letters `letterHeight` tall from the top of an `imageHeight` tall texture.
+// Each '\n' starts a new line below, `imageHeight` + a small gap further down.
 function addLabel(scene, key, text, { imageHeight, letterHeight, color = TEXT_COLOR }) {
-  const canvas = newCanvas(measureText(text, letterHeight) + 2, imageHeight);
-  drawText(canvas.getContext('2d'), text, 0, 0, letterHeight, color);
+  const lines = text.split('\n');
+  const lineStep = imageHeight + Math.round(letterHeight * 0.4);
+  const width = Math.max(...lines.map((line) => measureText(line, letterHeight)));
+  const canvas = newCanvas(width + 2, imageHeight + lineStep * (lines.length - 1));
+  const context = canvas.getContext('2d');
+  lines.forEach((line, index) => drawText(context, line, 0, index * lineStep, letterHeight, color));
   addTexture(scene, key, canvas);
 }
 
@@ -132,19 +139,27 @@ export function createSettingsTextures(scene) {
   addLabel(scene, 'accessibilityModeLabel', 'ACCESSIBILITY MODE', label);
   addLabel(scene, 'gameModeLabel', 'GAME MODE', label);
   addLabel(scene, 'hapticFeedbackLabel', 'HAPTIC FEEDBACK', label);
-  addLabel(scene, 'hapticFeedbackInfo', 'WORKS WITH NINTENDO JOY-CONS', {
-    imageHeight: 46,
-    letterHeight: 45,
-    color: INFO_COLOR,
-  });
+  const info = { imageHeight: 46, letterHeight: 45, color: INFO_COLOR };
+  addLabel(scene, 'hapticFeedbackInfo', 'WORKS WITH NINTENDO JOY-CONS', info);
+  addLabel(scene, 'joyConControlsLabel', 'JOY-CON CONTROLS', label);
+  // Info per choice, explaining what it does
+  addLabel(scene, 'joyConControlsInfo-joystick', 'STICK STEERS\nUP = GAS, DOWN = BRAKE', info);
+  addLabel(scene, 'joyConControlsInfo-pedals', 'STICK STEERS\nSL = BRAKE, SR = GAS', info);
 
   addSwitch(scene, 'switchOn', true);
   addSwitch(scene, 'switchOff', false);
 
   addPill(scene, 'standardModeButton', 'STANDARD MODE', 'right');
   addPill(scene, 'christmasModeButton', 'CHRISTMAS MODE', 'left');
-  for (const [level, text] of Object.entries(HAPTIC_LABELS)) {
-    addPill(scene, `hapticButton-${level}`, text, null);
-    addPill(scene, `hapticButton-${level}-current`, text, 'left');
+  // Dropdown buttons: plain, and with a ◀ for the current choice
+  const optionButtons = {
+    hapticButton: HAPTIC_LABELS,
+    joyConControlsButton: JOYCON_CONTROLS_LABELS,
+  };
+  for (const [prefix, labels] of Object.entries(optionButtons)) {
+    for (const [value, text] of Object.entries(labels)) {
+      addPill(scene, `${prefix}-${value}`, text, null);
+      addPill(scene, `${prefix}-${value}-current`, text, 'left');
+    }
   }
 }

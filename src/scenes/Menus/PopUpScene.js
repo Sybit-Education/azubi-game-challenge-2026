@@ -11,7 +11,12 @@ import {
   updateButtonPromptPressed,
 } from '../../objects/buttonPrompts.js';
 import { positionAccessibleControls } from '../../accessibility/positionControls.js';
-import { setSetting, VIBRATION_LEVELS } from '../../settings/gameSettings.js';
+import {
+  DEFAULT_SETTINGS,
+  JOYCON_CONTROLS,
+  setSetting,
+  VIBRATION_LEVELS,
+} from '../../settings/gameSettings.js';
 import { rumble } from '../../objects/rumble.js';
 import { createSettingsTextures, HAPTIC_LABELS } from '../../objects/settingsTextures.js';
 
@@ -25,9 +30,45 @@ const SCALE_SWITCH = 0.37;
 const SCALE_CLOSE_LABEL = 0.66;
 const SCALE_MODE_BTN = 0.3;
 
-// Haptic feedback buttons use generated textures the size of the game mode button PNG
-const HAPTIC_BUTTON = { width: 804, height: 147 };
-const INFO_GAP = 10; // between the haptic feedback label and its info line
+// Dropdown buttons use generated textures the size of the game mode button PNG
+const OPTION_BUTTON = { width: 804, height: 147 };
+const INFO_GAP = 10; // between a setting's label and its info line
+
+// Settings with a few fixed choices, shown as pill buttons: either a dropdown, or with
+// `toggle: true` one button that switches straight to the next choice when pressed.
+// To add another one: add it here, to gameSettings.js, to settingsTextures.js
+// (label, info line, buttons) and its hidden HTML buttons to index.html.
+const OPTION_SETTINGS = {
+  joyConControls: {
+    options: JOYCON_CONTROLS,
+    toggle: true,
+    // Textures from settingsTextures.js; the info line explains the current choice
+    labelTexture: 'joyConControlsLabel',
+    infoTexture: (option) => `joyConControlsInfo-${option}`,
+    buttonTexture: 'joyConControlsButton',
+    // What screen readers say
+    name: 'Joy-Con controls',
+    spoken: {
+      joystick: 'full joystick: stick steers, up gives gas, down brakes',
+      pedals: 'stick steers, SL brakes, SR gives gas',
+    },
+    // Hidden HTML button in index.html (a toggle only needs one)
+    htmlIds: ['joycon-controls-setting'],
+  },
+  vibration: {
+    options: VIBRATION_LEVELS,
+    labelTexture: 'hapticFeedbackLabel',
+    infoTexture: 'hapticFeedbackInfo',
+    buttonTexture: 'hapticButton',
+    name: 'Haptic feedback',
+    spoken: Object.fromEntries(
+      Object.entries(HAPTIC_LABELS).map(([level, text]) => [level, text.toLowerCase()]),
+    ),
+    htmlIds: ['vibration-setting', 'vibration-choice-1', 'vibration-choice-2'],
+    // Applied right away, so choosing FULL can be felt on the next click
+    apply: (level) => rumble.setLevel(level),
+  },
+};
 
 const DIM_ALPHA = 0.48;
 const ROW_GAP_BASE = 120;
@@ -76,13 +117,11 @@ export default class PopUpScene extends Phaser.Scene {
     createSettingsTextures(this);
     this._initGameModeState();
     this._initAccessibilityState();
-    this._vibration = this.registry.get('vibration') ?? 'full';
 
     this._closing = false;
     this._buildLayout(width, height);
     this._setupGameModeDropdown();
     this._setupAccessibilitySwitch();
-    this._setupVibrationSetting();
     this._setupCloseHandlers();
     this._setupHtmlEventHandlers();
     this._setupGamepadNavigation();
@@ -211,9 +250,6 @@ export default class PopUpScene extends Phaser.Scene {
       closeSettingsBtn: document.getElementById('close-settings'),
       dialog: document.getElementById('settings-dialog'),
       accessibilityToggle: document.getElementById('accessible-toggle'),
-      vibrationSetting: document.getElementById('vibration-setting'),
-      vibrationChoice1: document.getElementById('vibration-choice-1'),
-      vibrationChoice2: document.getElementById('vibration-choice-2'),
       gameModeMenu: document.getElementById('game-mode-menu'),
       christmasModeChoice: document.getElementById('christmas-mode-choice'),
     };
@@ -267,9 +303,10 @@ export default class PopUpScene extends Phaser.Scene {
     const rowGap = ROW_GAP_BASE * s;
     const row1Y = height * 0.2;
     const row2Y = row1Y + rowGap;
+    const joyConControlsY = row1Y + rowGap * 2;
     // Vibration comes last, so its dropdown opens into the free space below
-    const vibrationY = row1Y + rowGap * 2;
-    const row3Y = row1Y + rowGap * 3;
+    const vibrationY = row1Y + rowGap * 3;
+    const closeLabelY = (row1Y + rowGap * 3) * 2;
 
     const background = this.add.image(width * 0.8, 0, 'settingsBackground').setOrigin(0.5);
     background.displayWidth = width / 2.5;
@@ -312,7 +349,7 @@ export default class PopUpScene extends Phaser.Scene {
       .setOrigin(0);
 
     this._closeLabel = this.add
-      .image(background.x, row3Y * 2, 'closeLabel')
+      .image(background.x, closeLabelY, 'closeLabel')
       .setScale(SCALE_CLOSE_LABEL * s)
       .setOrigin(0.5);
 
@@ -329,7 +366,11 @@ export default class PopUpScene extends Phaser.Scene {
       .setOrigin(0.5, 0.5)
       .setInteractive({ useHandCursor: true });
 
-    this._buildVibrationRow(leftColumn, rightColumn, vibrationY);
+    // Dropdown settings, top to bottom (see OPTION_SETTINGS)
+    this._optionRows = [
+      this._buildOptionRow('joyConControls', leftColumn, rightColumn, joyConControlsY),
+      this._buildOptionRow('vibration', leftColumn, rightColumn, vibrationY),
+    ];
 
     // Game-mode buttons — active one is shown, inactive one slides down as dropdown
     this._standardModeButton = this.add
@@ -370,9 +411,7 @@ export default class PopUpScene extends Phaser.Scene {
       this._accessibilityKnob,
       this._standardModeButton,
       this._christmasModeButton,
-      this._vibrationLabel,
-      this._vibrationInfo,
-      ...Object.values(this._vibrationButtons),
+      ...this._optionRows.flatMap((row) => [row.label, row.info, ...Object.values(row.buttons)]),
     ];
   }
 
@@ -438,7 +477,7 @@ export default class PopUpScene extends Phaser.Scene {
    * Called after a mode switch while PopUpScene remains open.
    */
   _updateModeButtons() {
-    const { gameModeMenu, christmasModeChoice, closeSettingsBtn, accessibilityToggle } = this._html;
+    const { gameModeMenu, christmasModeChoice } = this._html;
 
     // Close dropdown first if it was open
     if (this._isDropdownOpen) {
@@ -486,15 +525,7 @@ export default class PopUpScene extends Phaser.Scene {
     );
 
     // Reposition accessible HTML overlay controls
-    positionAccessibleControls(this, [
-      [closeSettingsBtn, this._closeButton],
-      [accessibilityToggle, this._accessibilitySwitch],
-      [this._html.vibrationSetting, this._vibrationSlot(0)],
-      [this._html.vibrationChoice1, this._vibrationSlot(1)],
-      [this._html.vibrationChoice2, this._vibrationSlot(2)],
-      [gameModeMenu, this._activeModeButton],
-      [christmasModeChoice, this._inactiveModeButton],
-    ]);
+    positionAccessibleControls(this, this._accessibleControlPairs());
 
     // Rebuild and reset gamepad navigation
     this._rebuildNavigationItems();
@@ -605,46 +636,65 @@ export default class PopUpScene extends Phaser.Scene {
   }
 
   // -------------------------------------------------------------------------
-  // Vibration setting (FULL / REDUCED = highlights only, see InputManager / OFF)
+  // Dropdown settings (Joy-Con controls, haptic feedback; see OPTION_SETTINGS)
+  //
+  // Each row: a label with an info line underneath on the left, and one pill button
+  // per choice on the right. Only the current choice shows until it's clicked; then
+  // the other choices slide out below it.
   // -------------------------------------------------------------------------
 
-  /**
-   * Creates the "HAPTIC FEEDBACK" label with its info line underneath, and one dropdown
-   * button per vibration level.
-   */
-  _buildVibrationRow(leftColumn, rightColumn, y) {
+  /** Creates one dropdown setting's label, info line and buttons at height `y`. */
+  _buildOptionRow(key, leftColumn, rightColumn, y) {
+    const config = OPTION_SETTINGS[key];
+    const value = this.registry.get(key) ?? DEFAULT_SETTINGS[key];
     const s = this._uiScale;
-    this._vibrationLabel = this.add
-      .image(leftColumn, y, 'hapticFeedbackLabel')
+    const label = this.add
+      .image(leftColumn, y, config.labelTexture)
       .setScale(SCALE_LABEL_LARGE * s)
       .setOrigin(0);
-    this._vibrationInfo = this.add
-      .image(
-        leftColumn,
-        y + this._vibrationLabel.displayHeight + INFO_GAP * s,
-        'hapticFeedbackInfo',
-      )
+    const info = this.add
+      .image(leftColumn, y + label.displayHeight + INFO_GAP * s, this._infoTexture(config, value))
       .setScale(SCALE_LABEL_LARGE * s)
       .setOrigin(0);
 
-    this._vibrationClosedY = y;
-    this._isVibrationOpen = false;
-    this._vibrationButtons = {};
-    for (const level of VIBRATION_LEVELS) {
-      this._vibrationButtons[level] = this._createVibrationButton(level, rightColumn, y);
+    const row = {
+      key,
+      config,
+      value,
+      isOpen: false,
+      closedY: y,
+      label,
+      info,
+      buttons: {},
+      html: config.htmlIds.map((id) => document.getElementById(id)),
+    };
+    for (const option of config.options) {
+      row.buttons[option] = this._createOptionButton(row, option, rightColumn, y);
     }
+    this._layoutOptionButtons(row, false);
+    return row;
+  }
+
+  /** The info line's texture: fixed, or one per choice. */
+  _infoTexture(config, option) {
+    return typeof config.infoTexture === 'function'
+      ? config.infoTexture(option)
+      : config.infoTexture;
   }
 
   /**
    * One dropdown button: the generated pill texture (like the game mode buttons) in a
    * container anchored at its top-right corner, so growing on hover works the same way.
    */
-  _createVibrationButton(level, right, y) {
+  _createOptionButton(row, option, right, y) {
     const k = SCALE_MODE_BTN * this._uiScale;
-    const width = HAPTIC_BUTTON.width * k;
-    const height = HAPTIC_BUTTON.height * k;
+    const width = OPTION_BUTTON.width * k;
+    const height = OPTION_BUTTON.height * k;
 
-    const image = this.add.image(0, 0, `hapticButton-${level}`).setOrigin(1, 0).setScale(k);
+    const image = this.add
+      .image(0, 0, `${row.config.buttonTexture}-${option}`)
+      .setOrigin(1, 0)
+      .setScale(k);
     // Invisible hit area; it also gives the container its bounds for the gamepad icon
     // and the HTML overlay
     const hitArea = this.add
@@ -653,22 +703,16 @@ export default class PopUpScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
 
     const button = this.add.container(right, y, [image, hitArea]);
-    button.setData({ level, image, hitArea, hovered: false, selected: false });
+    button.setData({ option, image, hitArea, hovered: false, selected: false });
 
-    hitArea.on('pointerdown', () => this._pressVibrationButton(level));
-    hitArea.on('pointerover', () => this._setVibrationHighlight(button, 'hovered', true));
-    hitArea.on('pointerout', () => this._setVibrationHighlight(button, 'hovered', false));
+    hitArea.on('pointerdown', () => this._pressOption(row, option));
+    hitArea.on('pointerover', () => this._setOptionHighlight(button, 'hovered', true));
+    hitArea.on('pointerout', () => this._setOptionHighlight(button, 'hovered', false));
     return button;
   }
 
-  /** Shows the small ◀ only on the button with the current level. */
-  _drawVibrationOutline(button, isCurrent) {
-    const level = button.getData('level');
-    button.getData('image').setTexture(`hapticButton-${level}${isCurrent ? '-current' : ''}`);
-  }
-
   /** Grows a button while hovered or gamepad-selected, like the other settings buttons. */
-  _setVibrationHighlight(button, state, value) {
+  _setOptionHighlight(button, state, value) {
     button.setData(state, value);
     const grown = button.getData('hovered') || button.getData('selected');
     button.getData('growTween')?.remove();
@@ -682,38 +726,36 @@ export default class PopUpScene extends Phaser.Scene {
     );
   }
 
-  /** The buttons in dropdown order: the current level first, then the other levels. */
-  _vibrationOrder() {
-    const levels = [this._vibration, ...VIBRATION_LEVELS.filter((l) => l !== this._vibration)];
-    return levels.map((level) => this._vibrationButtons[level]);
+  /** The row's buttons in dropdown order: the current choice first, then the others. */
+  _optionOrder(row) {
+    const { options } = row.config;
+    const ordered = [row.value, ...options.filter((option) => option !== row.value)];
+    return ordered.map((option) => row.buttons[option]);
   }
 
-  /** The level shown in dropdown slot `slot` (0 = current). */
-  _vibrationLevelAt(slot) {
-    return this._vibrationOrder()[slot].getData('level');
-  }
-
-  /** Stand-in for the button in a dropdown slot, for positioning the HTML overlay. */
-  _vibrationSlot(slot) {
-    return { getBounds: () => this._vibrationOrder()[slot].getBounds() };
-  }
-
-  /** Shows the current level at startup. */
-  _setupVibrationSetting() {
-    this._layoutVibrationButtons(false);
+  /** Stand-in for the button in a dropdown slot (0 = current), for the HTML overlay. */
+  _optionSlot(row, slot) {
+    return { getBounds: () => this._optionOrder(row)[slot].getBounds() };
   }
 
   /**
-   * Places the buttons: the current level in the row, the others slid out below it while
+   * Places the buttons: the current choice in the row, the others slid out below it while
    * the dropdown is open (same motion as the game mode dropdown), hidden otherwise.
    * Also keeps the hidden HTML buttons in sync for screen readers.
    */
-  _layoutVibrationButtons(animate = true) {
-    const step = HAPTIC_BUTTON.height * SCALE_MODE_BTN * this._uiScale + DROPDOWN_GAP;
-    this._vibrationOrder().forEach((button, slot) => {
-      const shown = slot === 0 || this._isVibrationOpen;
-      const y = this._vibrationClosedY + (this._isVibrationOpen ? slot * step : 0);
-      this._drawVibrationOutline(button, slot === 0);
+  _layoutOptionButtons(row, animate = true) {
+    const { buttonTexture, name, spoken, toggle } = row.config;
+    const step = OPTION_BUTTON.height * SCALE_MODE_BTN * this._uiScale + DROPDOWN_GAP;
+    const order = this._optionOrder(row);
+    row.info.setTexture(this._infoTexture(row.config, row.value));
+
+    order.forEach((button, slot) => {
+      const shown = slot === 0 || row.isOpen;
+      const y = row.closedY + (row.isOpen ? slot * step : 0);
+      // In a dropdown the current choice gets a small ◀ (a toggle has nothing to open)
+      const option = button.getData('option');
+      const arrow = slot === 0 && !toggle ? '-current' : '';
+      button.getData('image').setTexture(`${buttonTexture}-${option}${arrow}`);
       button.getData('hitArea').input.enabled = shown;
       if (!shown) {
         button.setData({ hovered: false, selected: false });
@@ -737,46 +779,56 @@ export default class PopUpScene extends Phaser.Scene {
       }
     });
 
-    const { vibrationSetting, vibrationChoice1, vibrationChoice2 } = this._html;
-    const label = (slot) => HAPTIC_LABELS[this._vibrationLevelAt(slot)].toLowerCase();
-    vibrationSetting.setAttribute('aria-label', `Haptic feedback: ${label(0)}`);
-    vibrationSetting.setAttribute('aria-expanded', String(this._isVibrationOpen));
-    [vibrationChoice1, vibrationChoice2].forEach((element, index) => {
-      element.textContent = label(index + 1);
-      element.setAttribute('aria-label', `Haptic feedback ${label(index + 1)}`);
-      element.hidden = !this._isVibrationOpen;
-      element.disabled = !this._isVibrationOpen;
+    // Hidden HTML buttons: [current choice, other choice 1, other choice 2, ...]
+    const [main, ...choices] = row.html;
+    const spokenAt = (slot) => spoken[order[slot].getData('option')];
+    main.setAttribute('aria-label', `${name}: ${spokenAt(0)}`);
+    if (!toggle) main.setAttribute('aria-expanded', String(row.isOpen));
+    choices.forEach((element, index) => {
+      element.textContent = spokenAt(index + 1);
+      element.setAttribute('aria-label', `${name} ${spokenAt(index + 1)}`);
+      element.hidden = !row.isOpen;
+      element.disabled = !row.isOpen;
     });
   }
 
-  /** The current level opens / closes the dropdown; another level is chosen. */
-  _pressVibrationButton(level) {
-    if (level === this._vibration) this._toggleVibrationDropdown();
-    else this._chooseVibration(level);
+  /**
+   * Toggle: switches to the next choice. Dropdown: the current choice opens / closes it,
+   * another choice is picked.
+   */
+  _pressOption(row, option) {
+    if (row.config.toggle) {
+      const { options } = row.config;
+      this._chooseOption(row, options[(options.indexOf(row.value) + 1) % options.length]);
+    } else if (option === row.value) {
+      this._toggleOptionDropdown(row);
+    } else {
+      this._chooseOption(row, option);
+    }
   }
 
-  _toggleVibrationDropdown() {
+  _toggleOptionDropdown(row) {
     playMenuClick(this);
-    this._isVibrationOpen = !this._isVibrationOpen;
-    this._layoutVibrationButtons();
+    row.isOpen = !row.isOpen;
+    this._layoutOptionButtons(row);
     this._rebuildNavigationItems();
   }
 
   /**
-   * Saves and applies `level`, then closes the dropdown with the chosen level sliding up
-   * into the row. The click plays after the change, so choosing FULL can be felt right away.
+   * Saves and applies `option`, then closes the dropdown with the chosen button sliding
+   * up into the row. The click plays after the change (see OPTION_SETTINGS.vibration).
    */
-  _chooseVibration(level) {
-    this._vibration = level;
-    this.registry.set('vibration', level);
-    setSetting('vibration', level);
-    rumble.setLevel(level);
+  _chooseOption(row, option) {
+    row.value = option;
+    this.registry.set(row.key, option);
+    setSetting(row.key, option);
+    row.config.apply?.(option);
 
-    this._isVibrationOpen = false;
-    this._layoutVibrationButtons();
+    row.isOpen = false;
+    this._layoutOptionButtons(row);
     this._rebuildNavigationItems();
-    // Keep the gamepad selection on the vibration row
-    const current = this._vibrationButtons[level];
+    // Keep the gamepad selection on this row
+    const current = row.buttons[option];
     this.selectedIndex = this.navigationItems.findIndex((item) => item.button === current);
     this.updateGamepadSelection();
     playMenuClick(this);
@@ -846,14 +898,8 @@ export default class PopUpScene extends Phaser.Scene {
    * positions the accessible overlay controls and schedules cleanup on shutdown.
    */
   _setupHtmlEventHandlers() {
-    const {
-      dialog,
-      accessibilityToggle,
-      vibrationSetting,
-      gameModeMenu,
-      christmasModeChoice,
-      closeSettingsBtn,
-    } = this._html;
+    const { dialog, accessibilityToggle, gameModeMenu, christmasModeChoice, closeSettingsBtn } =
+      this._html;
     const s = this._uiScale;
 
     // Prevent Phaser from receiving events that target HTML form controls
@@ -867,9 +913,6 @@ export default class PopUpScene extends Phaser.Scene {
       playMenuClick(this);
       this._setAccessibilityEnabled(accessibilityToggle.checked);
     };
-    this._handleVibrationClick = () => this._toggleVibrationDropdown();
-    this._handleVibrationChoice1 = () => this._chooseVibration(this._vibrationLevelAt(1));
-    this._handleVibrationChoice2 = () => this._chooseVibration(this._vibrationLevelAt(2));
     this._handleGameModeClick = () => this._toggleDropdown();
     this._handleAlternateModeClick = () => this._chooseAlternateMode();
     this._handleCloseClick = () => this._close();
@@ -881,10 +924,21 @@ export default class PopUpScene extends Phaser.Scene {
       this._close();
     };
 
+    // Dropdown settings: the first HTML button opens / closes the dropdown, the others
+    // pick the choice shown in their slot. Kept as [element, handler] for cleanup.
+    this._optionClickHandlers = this._optionRows.flatMap((row) =>
+      row.html.map((element, slot) => [
+        element,
+        slot === 0
+          ? () => this._pressOption(row, row.value)
+          : () => this._chooseOption(row, this._optionOrder(row)[slot].getData('option')),
+      ]),
+    );
+    this._optionClickHandlers.forEach(([element, handler]) =>
+      element.addEventListener('click', handler),
+    );
+
     accessibilityToggle.addEventListener('change', this._handleAccessibilityChange);
-    vibrationSetting.addEventListener('click', this._handleVibrationClick);
-    this._html.vibrationChoice1.addEventListener('click', this._handleVibrationChoice1);
-    this._html.vibrationChoice2.addEventListener('click', this._handleVibrationChoice2);
     gameModeMenu.addEventListener('click', this._handleGameModeClick);
     christmasModeChoice.addEventListener('click', this._handleAlternateModeClick);
     closeSettingsBtn.addEventListener('click', this._handleCloseClick);
@@ -921,24 +975,30 @@ export default class PopUpScene extends Phaser.Scene {
       accessibilityToggle.removeEventListener('mouseleave', onSwitchLeave);
     };
 
-    positionAccessibleControls(this, [
-      [closeSettingsBtn, this._closeButton],
-      [accessibilityToggle, this._accessibilitySwitch],
-      [this._html.vibrationSetting, this._vibrationSlot(0)],
-      [this._html.vibrationChoice1, this._vibrationSlot(1)],
-      [this._html.vibrationChoice2, this._vibrationSlot(2)],
-      [gameModeMenu, this._activeModeButton],
-      [christmasModeChoice, this._inactiveModeButton],
-    ]);
+    positionAccessibleControls(this, this._accessibleControlPairs());
 
     bindMenuFocusSounds(this, [
       'close-settings',
       'accessible-toggle',
-      'vibration-setting',
       'game-mode-menu',
+      ...this._optionRows.map((row) => row.config.htmlIds[0]),
     ]);
 
     this.events.once('shutdown', () => this._cleanup());
+  }
+
+  /** Each hidden HTML control paired with the Phaser object it sits on top of. */
+  _accessibleControlPairs() {
+    const { closeSettingsBtn, accessibilityToggle, gameModeMenu, christmasModeChoice } = this._html;
+    return [
+      [closeSettingsBtn, this._closeButton],
+      [accessibilityToggle, this._accessibilitySwitch],
+      [gameModeMenu, this._activeModeButton],
+      [christmasModeChoice, this._inactiveModeButton],
+      ...this._optionRows.flatMap((row) =>
+        row.html.map((element, slot) => [element, this._optionSlot(row, slot)]),
+      ),
+    ];
   }
 
   /** Single consolidated cleanup — called once on scene shutdown. */
@@ -946,7 +1006,6 @@ export default class PopUpScene extends Phaser.Scene {
     const {
       dialog,
       accessibilityToggle,
-      vibrationSetting,
       gameModeMenu,
       christmasModeChoice,
       closeSettingsBtn,
@@ -954,9 +1013,9 @@ export default class PopUpScene extends Phaser.Scene {
     } = this._html;
     NATIVE_INPUT_EVENTS.forEach((name) => dialog.removeEventListener(name, this._stopPhaserInput));
     accessibilityToggle.removeEventListener('change', this._handleAccessibilityChange);
-    vibrationSetting.removeEventListener('click', this._handleVibrationClick);
-    this._html.vibrationChoice1.removeEventListener('click', this._handleVibrationChoice1);
-    this._html.vibrationChoice2.removeEventListener('click', this._handleVibrationChoice2);
+    this._optionClickHandlers.forEach(([element, handler]) =>
+      element.removeEventListener('click', handler),
+    );
     gameModeMenu.removeEventListener('click', this._handleGameModeClick);
     christmasModeChoice.removeEventListener('click', this._handleAlternateModeClick);
     closeSettingsBtn.removeEventListener('click', this._handleCloseClick);
@@ -1050,14 +1109,16 @@ export default class PopUpScene extends Phaser.Scene {
       });
     }
 
-    // Vibration: the current level opens / closes its dropdown, the others pick a level
-    this._vibrationOrder().forEach((button, slot) => {
-      if (slot > 0 && !this._isVibrationOpen) return;
-      this.navigationItems.push({
-        button,
-        action: () => this._pressVibrationButton(button.getData('level')),
-        applySelection: (selected) => this._setVibrationHighlight(button, 'selected', selected),
+    // Dropdown settings: the current choice opens / closes its dropdown, the others pick
+    for (const row of this._optionRows) {
+      this._optionOrder(row).forEach((button, slot) => {
+        if (slot > 0 && !row.isOpen) return;
+        this.navigationItems.push({
+          button,
+          action: () => this._pressOption(row, button.getData('option')),
+          applySelection: (selected) => this._setOptionHighlight(button, 'selected', selected),
+        });
       });
-    });
+    }
   }
 }
