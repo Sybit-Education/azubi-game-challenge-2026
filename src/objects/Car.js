@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 
+const LANE_CHANGE_COOLDOWN_MS = 333; // Approximately 20 frames at 60 FPS.
+
 // Texture keys for the blinkers and brake lights, per car skin.
 const LIGHT_TEXTURES = {
   car: { left: 'blinkLeft', right: 'blinkRight', brake: 'brakeLights' },
@@ -94,7 +96,7 @@ export default class Car extends Phaser.Physics.Arcade.Image {
     }
   }
 
-  move(controls) {
+  move(controls, delta) {
     if (this.inputLocked) {
       return;
     }
@@ -119,7 +121,7 @@ export default class Car extends Phaser.Physics.Arcade.Image {
     ];
 
     if (this.laneCooldown > 0) {
-      this.laneCooldown--;
+      this.laneCooldown = Math.max(0, this.laneCooldown - delta);
     }
     // A controller push steers like a key press without repeat: it waits out the
     // cooldown while held, steers once, then needs letting go to steer again
@@ -153,7 +155,7 @@ export default class Car extends Phaser.Physics.Arcade.Image {
           delay: 100,
           ease: 'Sine.easeInOut',
         });
-        this.laneCooldown = 20;
+        this.laneCooldown = LANE_CHANGE_COOLDOWN_MS;
       } else if (this.laneCooldown <= 0 && this.currentLane === 0) {
         this.bumpWall('left');
       }
@@ -183,7 +185,7 @@ export default class Car extends Phaser.Physics.Arcade.Image {
           delay: 100,
           ease: 'Sine.easeInOut',
         });
-        this.laneCooldown = 20;
+        this.laneCooldown = LANE_CHANGE_COOLDOWN_MS;
       } else if (this.laneCooldown <= 0 && this.currentLane === this.lanes.length - 1) {
         this.bumpWall('right');
       }

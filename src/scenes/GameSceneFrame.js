@@ -3,10 +3,10 @@ import { safePlay } from '../../audio/safePlay.js';
 import { updateButtonPromptPressed } from '../objects/buttonPrompts.js';
 import EnemyCar from '../objects/EnemyCar.js';
 
-function updatePlayer(scene, player, car, controls) {
+function updatePlayer(scene, player, car, controls, delta) {
   if (player === 1 ? car.dead : !car || car.dead) return;
 
-  car.move(controls);
+  car.move(controls, delta);
 
   if (player === 1) {
     const currentLane = scene.getPlayerLane(car);
@@ -167,9 +167,9 @@ export function updateGameScene(scene, delta) {
   scene.InputManager.update();
   scene.elapsedTime += delta;
 
-  updatePlayer(scene, 1, scene.car, scene.InputManager.getControlsP1);
+  updatePlayer(scene, 1, scene.car, scene.InputManager.getControlsP1, delta);
   updateRoadEdgeScrape(scene);
-  updatePlayer(scene, 2, scene.secondCar, scene.InputManager.getControlsP2);
+  updatePlayer(scene, 2, scene.secondCar, scene.InputManager.getControlsP2, delta);
   updateOverlapCheck(scene);
   updateRoadObjects(scene, delta);
   updateAudio(scene, delta);
