@@ -169,10 +169,7 @@ export default class PopUpScene extends Phaser.Scene {
     this._updateButtonPrompts();
     const controls = this.InputManager.getControlsP1;
     const controllerInput =
-      controls.padUp ||
-      controls.padDown ||
-      controls.button3 ||
-      controls.button4;
+      controls.padUp || controls.padDown || controls.button3 || controls.button4;
     if (this.InputManager.usingGamepad && controllerInput) {
       this.hasControllerSelection = true;
     }

@@ -559,9 +559,7 @@ export default class MenuScene extends Phaser.Scene {
 
     // While the controller is on Play, slide out the 2-player button like a mouse hover does
     const playSelected =
-      this.selectedIndex === 0 &&
-      this.InputManager.usingGamepad &&
-      this.hasControllerSelection;
+      this.selectedIndex === 0 && this.InputManager.usingGamepad && this.hasControllerSelection;
     if (playSelected !== this.playSelectedByController) {
       this.playSelectedByController = playSelected;
       if (playSelected) this.revealTwoPlayerButton();
