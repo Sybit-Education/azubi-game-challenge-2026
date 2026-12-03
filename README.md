@@ -121,6 +121,9 @@ npm run build
 
 Den Build vor der Veranstaltung mit Internetzugang vorbereiten; bei fehlenden Bildern oder Sounds auch `git lfs pull` ausführen und erneut bauen. Nach Code- oder Asset-Änderungen ist immer ein neuer Build nötig.
 
+Die verwendeten Schriften liegen im Projekt und werden beim Spielstart lokal geladen.
+Während der Veranstaltung wird dafür keine Internetverbindung benötigt.
+
 ### Bei jedem Start
 
 Im Projektordner ausführen und das Terminal während der Veranstaltung geöffnet lassen:

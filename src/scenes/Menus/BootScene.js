@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 
 import { loadSettings } from '../../settings/gameSettings.js';
 import { rumble } from '../../objects/rumble.js';
+import { loadGameFonts } from '../../utils/loadFonts.js';
 import { keepAudioOutputAwake } from '../../../audio/keepAudioOutputAwake.js';
 import { setMusicVolume } from '../../../audio/sounds.js';
 
@@ -19,9 +20,23 @@ export default class BootScene extends Phaser.Scene {
   async create() {
     keepAudioOutputAwake(this.sound);
 
-    // main uses Tiny5; origin/main introduced Silkscreen too.
-    // Load both so text is ready regardless of active scene.
-    await Promise.all([document.fonts.load('1em Tiny5'), document.fonts.load('1em Silkscreen')]);
+    try {
+      await loadGameFonts(document.fonts);
+    } catch (error) {
+      const message = 'Could not load game fonts.\nCheck the installation and reload.';
+      console.error('Could not load game fonts:', error);
+      document.getElementById('accessible-ui').hidden = true;
+      document.getElementById('game-status').textContent = message;
+      this.add
+        .text(this.scale.width / 2, this.scale.height / 2, message, {
+          fontFamily: 'sans-serif',
+          fontSize: '24px',
+          color: '#ffffff',
+          align: 'center',
+        })
+        .setOrigin(0.5);
+      return;
+    }
 
     // Load persisted settings early so all scenes can rely on registry values.
     const settings = loadSettings();
