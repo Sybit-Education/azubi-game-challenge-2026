@@ -153,6 +153,7 @@ export default class GameoverScene extends Phaser.Scene {
 
     // Gets elements by id
     const gameOverUi = document.getElementById('game-over-ui');
+    const gameOverTitle = document.getElementById('game-over-title');
     const finalScore = document.getElementById('final-score');
     const distance = document.getElementById('final-distance');
     const retryGame = document.getElementById('retry');
@@ -173,13 +174,14 @@ export default class GameoverScene extends Phaser.Scene {
         ? 'Draw'
         : `Player ${winner} wins`
       : 'Game over';
-    document.getElementById('game-over-title').textContent = resultHeading;
+    gameOverTitle.textContent = resultHeading;
     finalScore.textContent = this.score;
     distance.textContent = firstDistance;
     if (this.isMultiplayer) {
       finalScore.textContent = `player 1: ${this.score}, player 2: ${this.score2}`;
       distance.textContent = `player 1: ${firstDistance}, player 2: ${secondDistance}`;
     }
+    gameOverTitle.focus();
 
     const totalScore = (this.score ?? 0) + (this.isMultiplayer ? (this.score2 ?? 0) : 0);
 
@@ -232,9 +234,6 @@ export default class GameoverScene extends Phaser.Scene {
     backToHomeScreen.addEventListener('click', backToHomeFunction);
     preserveNativeKeyboard(this, retryGame);
     preserveNativeKeyboard(this, backToHomeScreen);
-
-    // Auto focus retry button
-    retryGame.focus();
 
     // Shutdown listener
     this.events.once('shutdown', () => {

@@ -51,6 +51,8 @@ test('game-over controls remain usable while leaderboard loading is pending', as
   scene.create();
   await Promise.resolve();
 
+  assert.equal(elements['game-over-title'].focusCount, 1);
+  assert.equal(elements.retry.focusCount, 0);
   assert.doesNotThrow(() => scene.update());
   assert.equal(elements['game-over-ui'].hidden, false);
   elements.retry.dispatchEvent(new Event('click'));
@@ -229,9 +231,12 @@ class FakeElement extends EventTarget {
     this.style = {};
     this.hidden = true;
     this.textContent = '';
+    this.focusCount = 0;
   }
 
-  focus() {}
+  focus() {
+    this.focusCount++;
+  }
 }
 
 class FakeObject extends EventEmitter {
