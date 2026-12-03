@@ -245,6 +245,7 @@ azubi-game-challenge-2026/
 │       ├── ci.yml                # prüft Format, Lint und Build bei Push/PR
 │       └── deploy-pages.yml      # veröffentlicht die App auf GitHub Pages
 ├── .devcontainer/                # Konfiguration für GitHub Codespaces
+├── assets/originals/             # hochaufgelöste Bildvorlagen
 ├── docs/                         # zusätzliche Dokumentation
 ├── public/
 │   └── assets/                   # Bilder, Audio und Schriftarten
@@ -265,6 +266,14 @@ Wichtige Dateien:
 - `src/scenes/GameScene.js`: Das eigentliche Rennen (Spawnen von Hindernissen, Kollisionen, Geschwindigkeit)
 - `src/objects/ItemManager.js`: Effekte der Items und der Shop
 - `src/objects/InputManager.js`: Einheitliche Eingabe für Tastatur und Gamepads
+
+Der Menü-Hintergrund unter `public/assets/images/homepage/default-homepage/background.png`
+ist eine auf 4K skalierte Version der Bildvorlage `assets/originals/homepage-background.png`.
+Nach Änderungen an der Vorlage lässt sich die Laufzeitversion mit FFmpeg neu erzeugen:
+
+```bash
+ffmpeg -y -i assets/originals/homepage-background.png -vf scale=3840:2160:flags=lanczos -frames:v 1 -c:v png -compression_level 2 public/assets/images/homepage/default-homepage/background.png
+```
 
 <a id="team"></a>
 
