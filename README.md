@@ -24,7 +24,7 @@ Die aktuelle Version (vom `main`-Branch) ist live spielbar: [https://sybit-educa
 
 ## Spielprinzip
 
-Ihr fahrt von oben gesehen über eine Straße, die immer schneller wird. Ziel ist es, möglichst weit zu kommen (Distanz in km) und dabei Münzen einzusammeln (Punkte). Wer ein Gegnerauto oder ein Hindernis berührt, ist raus.
+Ihr fahrt von oben gesehen über eine Straße, die immer schneller wird. Ziel ist es, möglichst weit zu kommen (Distanz in km) und dabei Münzen einzusammeln (Punkte). Wer ein Gegnerauto oder ein Hindernis berührt, ist raus. Im Zweispielermodus gewinnt die größere angezeigte Distanz; bei gleicher Distanz entscheiden die Punkte. Sind beide Werte gleich, endet die Runde unentschieden.
 
 Der Ablauf:
 

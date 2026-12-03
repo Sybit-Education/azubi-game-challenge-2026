@@ -351,6 +351,6 @@ export default class Car extends Phaser.Physics.Arcade.Image {
   }
 
   calculate_km() {
-    return (this.meters / 1000).toFixed(2);
+    return Number((this.meters / 1000).toFixed(2));
   }
 }

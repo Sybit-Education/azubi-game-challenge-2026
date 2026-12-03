@@ -230,10 +230,10 @@ export default class HUD {
     const height = this.statsBackground.displayHeight;
 
     if (this.secondCar) {
-      this.distanceText.setText(`P1 Distance: ${this.car.calculate_km()} km`);
+      this.distanceText.setText(`P1 Distance: ${this.car.calculate_km().toFixed(2)} km`);
       this.scoreText.setText(`P1 Score: ${this.car.score}`);
 
-      this.distanceText2.setText(`P2 Distance: ${this.secondCar.calculate_km()} km`);
+      this.distanceText2.setText(`P2 Distance: ${this.secondCar.calculate_km().toFixed(2)} km`);
       this.scoreText2.setText(`P2 Score: ${this.secondCar.score}`);
 
       this.shownKmh2 = this.updateSpeedometer(
@@ -272,7 +272,7 @@ export default class HUD {
         )
         .setOrigin(0.5);
     } else {
-      this.distanceText.setText(`Distance: ${this.car.calculate_km()} km`);
+      this.distanceText.setText(`Distance: ${this.car.calculate_km().toFixed(2)} km`);
       this.scoreText.setText(`Score: ${this.car.score}`);
       this.death.setPosition(
         this.statsBackground.displayWidth / 2,
