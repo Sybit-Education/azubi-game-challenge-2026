@@ -1,4 +1,5 @@
 import { loadLeaderboard } from './leaderboardSecurity.js';
+import { waitForLeaderboardUpdates } from './leaderboardQueue.js';
 
 export default class LeaderboardTable {
   constructor(scene) {
@@ -14,6 +15,7 @@ export default class LeaderboardTable {
   }
 
   async loadEntries() {
+    await waitForLeaderboardUpdates();
     const result = await loadLeaderboard();
     this.isTampered = result.isTampered;
     this.sourceEntries = result.entries;
@@ -227,5 +229,6 @@ export default class LeaderboardTable {
 }
 
 export async function parseLeaderboard() {
+  await waitForLeaderboardUpdates();
   return (await loadLeaderboard()).entries;
 }

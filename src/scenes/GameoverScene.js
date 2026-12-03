@@ -18,6 +18,7 @@ import {
   loadLeaderboard,
   saveLeaderboard,
 } from '../utils/leaderboardSecurity.js';
+import { queueLeaderboardUpdate } from '../utils/leaderboardQueue.js';
 
 export default class GameoverScene extends Phaser.Scene {
   // Constructor
@@ -58,86 +59,76 @@ export default class GameoverScene extends Phaser.Scene {
     );
   }
 
-  // On create
-  async create() {
-    // Parse leaderboard
-    await document.fonts.load('32px Silkscreen');
-    this.scaleFactor = Math.min(this.scale.width / 1920, this.scale.height / 1080);
+  async saveResult() {
+    const { distance, score, distance2, score2, isMultiplayer, blind } = this;
+    const player1 = localStorage.getItem('Playername') || 'Unknown';
+    const player2 = isMultiplayer ? localStorage.getItem('Playername2') || 'Unknown' : null;
 
-    const { entries: leaderboard, isTampered } = await loadLeaderboard();
+    return queueLeaderboardUpdate(async () => {
+      const { entries: leaderboard, isTampered } = await loadLeaderboard();
+      const sessionToken = createSessionToken();
 
-    // Session token: stable for this browser tab, unknown to an attacker
-    // opening a fresh tab or window.  It is included in the HMAC so any entry
-    // forged without it will fail signature verification.
-    const sessionToken = createSessionToken();
+      /**
+       * Upserts the player's best result into the in-memory leaderboard array
+       * and returns the final entry object (not yet signed).
+       */
+      const upsertPlayerBest = (name, playerDistance, playerScore) => {
+        const playerKey = (name || 'Unbekannt').trim() || 'Unbekannt';
+        const dist = Number(playerDistance) || 0;
+        const sc = Number(playerScore) || 0;
 
-    /**
-     * Upserts the player's best result into the in-memory leaderboard array
-     * and returns the final entry object (not yet signed).
-     */
-    const upsertPlayerBest = (name, distance, score) => {
-      const playerKey = (name || 'Unbekannt').trim() || 'Unbekannt';
-      const dist = Number(distance) || 0;
-      const sc = Number(score) || 0;
+        const existing = leaderboard.find(
+          (e) => (e.name ?? 'Unbekannt').trim().toLowerCase() === playerKey.toLowerCase(),
+        );
 
-      const existing = leaderboard.find(
-        (e) => (e.name ?? 'Unbekannt').trim().toLowerCase() === playerKey.toLowerCase(),
-      );
+        if (existing) {
+          // Tampered entries are replaced by the real run so they are never re-signed as-is
+          const isBetter =
+            dist > existing.distance || (dist === existing.distance && sc > existing.score);
+          if (!existing.isTampered && !isBetter) return null;
+          existing.distance = dist;
+          existing.score = sc;
+          existing.token = sessionToken;
+          existing.blind = blind;
+          return existing;
+        }
 
-      if (existing) {
-        // Tampered entries are replaced by the real run so they are never re-signed as-is
-        const isBetter =
-          dist > existing.distance || (dist === existing.distance && sc > existing.score);
-        if (!existing.isTampered && !isBetter) return null;
-        existing.distance = dist;
-        existing.score = sc;
-        existing.token = sessionToken;
-        existing.blind = this.blind;
-        return existing;
+        const newEntry = {
+          name: playerKey,
+          distance: dist,
+          score: sc,
+          token: sessionToken,
+          blind,
+        };
+        leaderboard.push(newEntry);
+        return newEntry;
+      };
+
+      const toSign = [];
+
+      const p1Entry = upsertPlayerBest(player1, distance, score);
+      if (p1Entry) toSign.push(p1Entry);
+
+      if (isMultiplayer) {
+        const p2Entry = upsertPlayerBest(player2, distance2, score2);
+        if (p2Entry) toSign.push(p2Entry);
       }
 
-      const newEntry = {
-        name: playerKey,
-        distance: dist,
-        score: sc,
-        token: sessionToken,
-        blind: this.blind,
-      };
-      leaderboard.push(newEntry);
-      return newEntry;
-    };
+      // Re-sign only the entries touched this session
+      for (const entry of toSign) {
+        const signed = await signEntry(entry);
+        entry.sig = signed.sig;
+        entry.isTampered = false;
+      }
 
-    // Collect all entries that need (re-)signing this session
-    const toSign = [];
+      leaderboard.sort((a, b) => b.distance - a.distance || b.score - a.score);
+      await saveLeaderboard(leaderboard, { isTampered });
+    });
+  }
 
-    const p1Entry = upsertPlayerBest(
-      localStorage.getItem('Playername') || 'Unknown',
-      this.distance,
-      this.score,
-    );
-    if (p1Entry) toSign.push(p1Entry);
-
-    if (this.isMultiplayer) {
-      const p2Entry = upsertPlayerBest(
-        localStorage.getItem('Playername2') || 'Unknown',
-        this.distance2,
-        this.score2,
-      );
-      if (p2Entry) toSign.push(p2Entry);
-    }
-
-    // Re-sign only the entries touched this session
-    for (const entry of toSign) {
-      const signed = await signEntry(entry);
-      entry.sig = signed.sig;
-      entry.isTampered = false;
-    }
-
-    // Sort descending by distance, then by score as tiebreaker
-    leaderboard.sort((a, b) => b.distance - a.distance || b.score - a.score);
-
-    // Persist to localStorage
-    await saveLeaderboard(leaderboard, { isTampered });
+  // Phaser does not await create(), so build the interactive scene synchronously.
+  create() {
+    this.scaleFactor = Math.min(this.scale.width / 1920, this.scale.height / 1080);
 
     // Wrapper variables
     this.width = this.scale.width;
@@ -406,6 +397,26 @@ export default class GameoverScene extends Phaser.Scene {
     this.scale.on('resize', this.resize, this);
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.resize, this);
+    });
+
+    let active = true;
+    this.events.once('shutdown', () => {
+      active = false;
+    });
+    this.saveResult().catch((error) => {
+      console.error('Could not save game result:', error);
+      if (!active) return;
+      const message = 'Could not save the leaderboard result';
+      this.add
+        .text(this.scale.width / 2, this.scale.height * 0.9, message, {
+          fontFamily: 'Silkscreen',
+          fontSize: `${24 * this.scaleFactor}px`,
+          color: '#ffffff',
+          backgroundColor: '#990000',
+        })
+        .setOrigin(0.5)
+        .setDepth(1000);
+      document.getElementById('game-status').textContent = message;
     });
   }
 
