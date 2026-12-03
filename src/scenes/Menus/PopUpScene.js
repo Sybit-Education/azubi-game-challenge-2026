@@ -75,7 +75,7 @@ const OPTION_SETTINGS = {
   },
 };
 
-const MUSIC_VOLUME_STEP = 10;
+const MUSIC_VOLUME_STEP = 5;
 
 const DIM_ALPHA = 0.48;
 const ROW_GAP_BASE = 120;
