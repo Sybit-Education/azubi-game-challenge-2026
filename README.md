@@ -131,7 +131,13 @@ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 
 Anschließend auf dem Laptop diese Adresse öffnen:
 
-**http://127.0.0.1:4173/azubi-game-challenge-2026/**
+**http://127.0.0.1:4173/azubi-game-challenge-2026/?kiosk=1**
+
+Der Parameter `kiosk=1` aktiviert ein festes Spielfeld im Format 16:9
+(1920 × 1080 Spielkoordinaten). Bei Größenänderungen und abweichenden
+Bildschirmformaten wird das Spiel proportional skaliert und zentriert; freie
+Flächen bleiben schwarz. Ohne den Parameter bleibt der bisherige Browsermodus
+unverändert.
 
 `--host 127.0.0.1` beschränkt den Zugriff auf den Laptop. `--strictPort` verhindert einen unbemerkten Portwechsel: Ist Port `4173` belegt, zuerst den bisherigen Server prüfen und gegebenenfalls beenden, statt einen anderen Port zu verwenden. Mit `Strg+C` im Terminal wird der Server beendet.
 
