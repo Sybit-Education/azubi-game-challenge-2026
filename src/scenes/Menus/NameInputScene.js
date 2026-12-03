@@ -35,7 +35,11 @@ export default class NameInputScene extends Phaser.Scene {
 
   // Init
   init(data) {
-    this.isMultiplayer = data.isMultiplayer;
+    this.isLeaderboardSearch = Boolean(data?.isLeaderboardSearch);
+    this.isMultiplayer = this.isLeaderboardSearch ? false : data?.isMultiplayer;
+    this.initialSearchQuery = data?.searchQuery ?? '';
+    this.searchFilter = data?.currentFilter ?? 'all';
+    this.searchSort = data?.currentSort ?? 'distance';
     // Keeps the menu music playing while typing (see continueSceneMusic)
     continueSceneMusic(this);
   }
@@ -71,11 +75,11 @@ export default class NameInputScene extends Phaser.Scene {
     this.typingSound = new TypingSoundPlayer(this);
 
     // Resets values
-    this.playerNames = [''];
+    this.playerNames = [this.initialSearchQuery];
     this.activePlayer = 0;
     this.selectedRow = 0;
     this.selectedColumn = 0;
-    this.maxNameLength = 20;
+    this.maxNameLength = this.isLeaderboardSearch ? 45 : 20;
 
     // Calculates scale
     this.scaleFactor = this.scale.height / 1080;
@@ -176,10 +180,23 @@ export default class NameInputScene extends Phaser.Scene {
   backToHomeFunction = () => {
     this.playMenuClick(this);
     this.InputManager?.rumbleBack();
+    if (this.isLeaderboardSearch) {
+      this.returnToLeaderboard(this.initialSearchQuery);
+      return;
+    }
     this.scene.start(
       this.registry.get('gameMode') === 'christmas' ? 'ChristmasScene' : 'MenuScene',
     );
   };
+
+  returnToLeaderboard(searchQuery) {
+    this.scene.start('LeaderboardScene', {
+      searchQuery,
+      currentFilter: this.searchFilter,
+      currentSort: this.searchSort,
+      focusTarget: 'leaderboard-search',
+    });
+  }
 
   createParallaxBackground() {
     this.background = this.add
@@ -196,11 +213,16 @@ export default class NameInputScene extends Phaser.Scene {
   // Creates input field
   createPrompt() {
     this.prompt = this.add
-      .text(this.scale.width / 2, this.scale.height / 4.5, 'ENTER YOUR NAME', {
-        fontFamily: 'Silkscreen',
-        fontSize: `${66 * this.scaleFactor}px`,
-        color: COLORS.mainText,
-      })
+      .text(
+        this.scale.width / 2,
+        this.scale.height / 4.5,
+        this.isLeaderboardSearch ? 'SEARCH BY NAME' : 'ENTER YOUR NAME',
+        {
+          fontFamily: 'Silkscreen',
+          fontSize: `${66 * this.scaleFactor}px`,
+          color: COLORS.mainText,
+        },
+      )
       .setOrigin(0.5);
   }
 
@@ -419,6 +441,12 @@ export default class NameInputScene extends Phaser.Scene {
   submitName() {
     const currentName = (this.playerNames[this.activePlayer] || '').trim();
 
+    if (this.isLeaderboardSearch) {
+      this.keyboardRumble('enter');
+      this.returnToLeaderboard(currentName);
+      return;
+    }
+
     // Name is empty
     if (currentName.length === 0) {
       this.keyboardRumble('denied');
@@ -520,7 +548,9 @@ export default class NameInputScene extends Phaser.Scene {
     let label;
 
     // Input label
-    if (this.isMultiplayer) {
+    if (this.isLeaderboardSearch) {
+      label = 'SEARCH: ';
+    } else if (this.isMultiplayer) {
       label = this.activePlayer === 0 ? 'PLAYER 1: ' : 'PLAYER 2: ';
     } else {
       label = 'USERNAME: ';
@@ -558,7 +588,8 @@ export default class NameInputScene extends Phaser.Scene {
         const isSelected = rowIndex === this.selectedRow && columnIndex === this.selectedColumn;
 
         // Checks if this is enter button and is disabled
-        const isDisabledEnter = textObject.text === 'ENTER' && !hasName;
+        const isDisabledEnter =
+          textObject.text === 'ENTER' && !hasName && !this.isLeaderboardSearch;
 
         // Sets color
         textObject.setColor(
