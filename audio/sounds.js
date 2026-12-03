@@ -23,6 +23,10 @@ import countdown3Url from './gameplay/splits/countdown-3.wav?url';
 import countdown2Url from './gameplay/splits/countdown-2.wav?url';
 import countdown1Url from './gameplay/splits/countdown-1.wav?url';
 import countdownGoUrl from './gameplay/splits/countdown-go.wav?url';
+import dangerGoLeftUrl from './gameplay/splits/danger-go-left.wav?url';
+import dangerGoRightUrl from './gameplay/splits/danger-go-right.wav?url';
+import dangerDoubleLeftUrl from './gameplay/splits/danger-double-left.wav?url';
+import dangerDoubleRightUrl from './gameplay/splits/danger-double-right.wav?url';
 import sensorBeepUrl from './gameplay/sensor-beep.wav?url';
 import carPassByUrl from './gameplay/car-pass-by-spatial.wav?url';
 import carPassByJohnnyUrl from './gameplay/car-pass-by-johnnyfarmer-spatial.wav?url';
@@ -200,6 +204,10 @@ export function preloadGameplaySounds(scene) {
   loadSound(scene, 'road-edge-scrape', roadEdgeScrapeUrl);
   loadSound(scene, 'ice-warning', iceWarningUrl);
   loadSound(scene, 'gnomescream', gnomeScreamUrl);
+  loadSound(scene, 'danger-go-left', dangerGoLeftUrl);
+  loadSound(scene, 'danger-go-right', dangerGoRightUrl);
+  loadSound(scene, 'danger-double-left', dangerDoubleLeftUrl);
+  loadSound(scene, 'danger-double-right', dangerDoubleRightUrl);
   for (const sound of duckQuackSounds) {
     loadSound(scene, sound.key, sound.url);
   }

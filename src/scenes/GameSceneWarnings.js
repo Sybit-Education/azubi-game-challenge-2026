@@ -2,20 +2,23 @@ import Phaser from 'phaser';
 
 import EnemyCar from '../objects/EnemyCar.js';
 import Ice from '../objects/Ice.js';
+import Oil from '../objects/Oil.js';
 import RandomObstacle from '../objects/RandomObstacle.js';
+import { LANE_COUNT } from '../accessibility/dangerAdvice.js';
 import { ICE_WARNING_SECONDS } from '../accessibility/warningTiming.js';
 
+// Cars and obstacles that end the race when player 1 touches them.
+export function isHazard(object) {
+  const isObstacle = object instanceof EnemyCar || object instanceof RandomObstacle;
+  // Ducks and gnomes just fly away when they are hit (see ItemManager.lebenCheck).
+  const harmless = object.isDuck || object.isGnome;
+  return object.active && isObstacle && !harmless && Boolean(object.body?.enable);
+}
+
 function getObstaclesAhead(scene, car, lane) {
-  return scene.roadObjects.filter((object) => {
-    const isObstacle = object instanceof EnemyCar || object instanceof RandomObstacle;
-    return (
-      object.active &&
-      !object.isDuck &&
-      isObstacle &&
-      object.lane === lane &&
-      object.body.bottom <= car.body.top
-    );
-  });
+  return scene.roadObjects.filter(
+    (object) => isHazard(object) && object.lane === lane && object.body.bottom <= car.body.top,
+  );
 }
 
 function getTimeUntilObstacle(scene, car, obstacle) {
@@ -41,6 +44,37 @@ function getSoonestObstacleAhead(scene, car, lane) {
   }
 
   return soonest;
+}
+
+// For every lane: a list of blocks { obstacle, start, end }.
+// start and end are seconds from now (negative: in the past). From `start` to `end` the
+// obstacle is beside the car, so the lane is blocked for the car.
+// Ice and oil in the other lanes count too, so no advice sends the player onto them.
+export function getLaneBlocks(scene, car) {
+  const blocks = [];
+  for (let lane = 0; lane < LANE_COUNT; lane++) blocks.push([]);
+
+  const heightFactor = scene.scale.height / 1200;
+  // Braking only lasts until the car is at the bottom of the screen. Counting on it would
+  // make everything look further away than it is, so only accelerating is included.
+  const carSpeed = Math.min(car.body.velocity.y, 0);
+
+  for (const object of scene.roadObjects) {
+    const isSlippery = object instanceof Ice || object instanceof Oil;
+    if (isSlippery && object.lane === car.currentLane) continue;
+    if (!isSlippery && !isHazard(object)) continue;
+    // speed is set with the first move()
+    if (!object.active || !object.body?.enable || !Number.isFinite(object.speed)) continue;
+
+    const closingSpeed = object.speed * heightFactor - carSpeed;
+    blocks[object.lane].push({
+      obstacle: object,
+      start: (car.body.top - object.body.bottom) / closingSpeed,
+      end: (car.body.bottom - object.body.top) / closingSpeed,
+    });
+  }
+
+  return blocks;
 }
 
 export function updateLaneDanger(scene) {

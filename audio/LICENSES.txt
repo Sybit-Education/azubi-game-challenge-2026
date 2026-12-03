@@ -72,6 +72,12 @@ Datei: audio/gameplay/collision-impact.mp3, collision-bang.mp3, collision-hit.wa
 Quelle: https://elevenlabs.io/app/sound-effects
 Lizenz: nach den ElevenLabs-Bedingungen des verwendeten Tarifs (Tarif noch zu prüfen)
 
+Titel: Sprachansagen "Right", "Double right", "Left", "Double left" (mit ElevenLabs erzeugt, vom Projektteam geschnitten)
+Datei: audio/gameplay/ElevenLabs_audio_elevenlabs-v4_[firmly] Right._2026-12-03T12_12_11.mp3 (Original),
+       audio/gameplay/splits/danger-go-right.wav, danger-double-right.wav, danger-go-left.wav, danger-double-left.wav (Ausschnitte)
+Quelle: https://elevenlabs.io/
+Lizenz: nach den ElevenLabs-Bedingungen des verwendeten Tarifs (Tarif noch zu prüfen)
+
 Titel: Beeps, Vehicle, Volkswagen Touran 2010, Compact MPV MiniVan, Parking Sensor, Short (Epidemic Sound; vom Projektteam bearbeitet)
 Datei: audio/originals/car-sensors.mp3, audio/gameplay/sensor-beep.wav (Ausschnitt)
 Quelle: https://www.epidemicsound.com/sound-effects/tracks/75b68aa0-b4fd-483a-9144-016ca3cf2809/
