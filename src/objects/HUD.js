@@ -192,6 +192,28 @@ export default class HUD {
       .setDepth(4)
       .setScale(0.5 * this.scaleFactor)
       .setOrigin(0);
+
+    this.drawStatsFrame(this.statsFrame, this.statsBackground);
+    this.death.setPosition(
+      this.statsBackground.displayWidth / 2,
+      this.statsBackground.displayHeight / 2,
+    );
+
+    if (this.secondCar) {
+      this.drawStatsFrame(this.statsFrame2, this.statsBackground2);
+      this.death.setOrigin(0.5);
+      this.death2.setOrigin(0.5);
+    }
+  }
+
+  drawStatsFrame(frame, background) {
+    const { x, y, displayWidth, displayHeight } = background;
+    frame.clear();
+    frame.fillStyle(0x000000, 0.9);
+    frame.fillRect(x, y, displayWidth, displayHeight);
+    frame.lineStyle(10, 0x000000, 1);
+    frame.strokeRect(x, y, displayWidth, displayHeight);
+    frame.setDepth(1);
   }
 
   updateSpeedometer(car, shownKmh, speedText, pointer, smoothing) {
@@ -224,11 +246,6 @@ export default class HUD {
       true,
     );
 
-    const x = this.statsBackground.x;
-    const y = this.statsBackground.y;
-    const width = this.statsBackground.displayWidth;
-    const height = this.statsBackground.displayHeight;
-
     if (this.secondCar) {
       this.distanceText.setText(`P1 Distance: ${this.car.calculate_km()} km`);
       this.scoreText.setText(`P1 Score: ${this.car.score}`);
@@ -244,49 +261,14 @@ export default class HUD {
         0.1,
         false,
       );
-
-      this.distanceText.setFontSize(30 * this.scaleFactor);
-      this.scoreText.setFontSize(30 * this.scaleFactor);
-
-      const x2 = this.statsBackground2.x;
-      const y2 = this.statsBackground2.y;
-      const width2 = this.statsBackground2.displayWidth;
-      const height2 = this.statsBackground2.displayHeight;
-
-      this.distanceText2.setFontSize(30 * this.scaleFactor);
-      this.scoreText2.setFontSize(30 * this.scaleFactor);
-      this.statsFrame2.clear();
-      this.statsFrame2.fillStyle(0x000000, 0.9);
-      this.statsFrame2.fillRect(x2, y2, width2, height2);
-
-      this.statsFrame2.lineStyle(10, 0x000000, 1);
-      this.statsFrame2.strokeRect(x2, y2, width2, height2);
-      this.statsFrame2.setDepth(1);
-      this.death
-        .setPosition(this.statsBackground.displayWidth / 2, this.statsBackground.displayHeight / 2)
-        .setOrigin(0.5);
-      this.death2
-        .setPosition(
-          this.scene.scale.width - this.statsBackground2.displayWidth / 2,
-          this.statsBackground2.displayHeight / 2,
-        )
-        .setOrigin(0.5);
+      this.death2.setPosition(
+        this.scene.scale.width - this.statsBackground2.displayWidth / 2,
+        this.statsBackground2.displayHeight / 2,
+      );
     } else {
       this.distanceText.setText(`Distance: ${this.car.calculate_km()} km`);
       this.scoreText.setText(`Score: ${this.car.score}`);
-      this.death.setPosition(
-        this.statsBackground.displayWidth / 2,
-        this.statsBackground.displayHeight / 2,
-      );
     }
-
-    this.statsFrame.clear();
-    this.statsFrame.fillStyle(0x000000, 0.9);
-    this.statsFrame.fillRect(x, y, width, height);
-
-    this.statsFrame.lineStyle(10, 0x000000, 1);
-    this.statsFrame.strokeRect(x, y, width, height);
-    this.statsFrame.setDepth(1);
   }
 
   greyOut(player) {
