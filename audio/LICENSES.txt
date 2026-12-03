@@ -27,6 +27,7 @@ Quelle: https://freesound.org/people/Onirocrisia/sounds/795244/
 Lizenz: CC0 1.0
 
 Titel: Bouncing Power Up 1_4
+Datei: audio/gameplay/change-size.wav
 Quelle: https://freesound.org/people/Joao_Janz/sounds/478343/
 Lizenz: CC0 1.0
 
@@ -44,4 +45,41 @@ Lizenz: CC0 1.0
 
 Titel: collect-magnet.mp3
 Quelle: https://pixabay.com/sound-effects/film-special-effects-item-collected-1-367087/
+Lizenz: Pixabay Content License
+
+Titel: Key Collect SFX (LitUpSubway)
+Datei: audio/gameplay/collect-coin.mp3
+Quelle: https://pixabay.com/sound-effects/film-special-effects-key-collect-sfx-522219/
+Lizenz: Pixabay Content License
+
+Titel: Pickups_Shield_Belt.wav (runningmind; heruntergeladen als Pixabay-Kopie 086161_Pickups_Shield_Belt von freesound_community)
+Datei: audio/gameplay/collect-shield.mp3 (liegt im Repo, wird im Spiel aktuell nicht geladen)
+Quelle: https://freesound.org/people/runningmind/sounds/363172/
+Lizenz: CC0 1.0 (Original); Pixabay Content License (Kopie)
+
+Titel: Live Chat (KoiRoylers, laut Pixabay KI-generiert)
+Datei: audio/gameplay/collect-extra-life.mp3
+Quelle: https://pixabay.com/sound-effects/live-chat-353605/
+Lizenz: Pixabay Content License
+
+Titel: Christmas Whoosh_1 (DJARTMUSIC) und Winter Storm Ambience (Alex_Jauk)
+Datei: audio/menu/christmas-whoosh.mp3, audio/menu/winter-wind.mp3
+Lizenz: Pixabay Content License (Urheber siehe Titel)
+
+Titel: ElevenLabs Sound Effects (mit ElevenLabs erzeugt)
+Datei: audio/gameplay/collision-impact.mp3, collision-bang.mp3, collision-hit.wav,
+       road-edge-hit.wav, road-edge-scrape.wav, ice-warning.wav
+Quelle: https://elevenlabs.io/app/sound-effects
+Lizenz: nach den ElevenLabs-Bedingungen des verwendeten Tarifs (Tarif noch zu prüfen)
+
+Titel: Beeps, Vehicle, Volkswagen Touran 2010, Compact MPV MiniVan, Parking Sensor, Short (Epidemic Sound; vom Projektteam bearbeitet)
+Datei: audio/originals/car-sensors.mp3, audio/gameplay/sensor-beep.wav (Ausschnitt)
+Quelle: https://www.epidemicsound.com/sound-effects/tracks/75b68aa0-b4fd-483a-9144-016ca3cf2809/
+Lizenz: Epidemic Sound 
+
+Titel: Quack Attack (Pixabay-Nutzer 42255569), Duck quacking (freesound_community, Original von DigPro120), 075176_Duck Quack (freesound_community)
+Datei: audio/gameplay/duck-quack-1.mp3 (Quack Attack), duck-quack-2.mp3 (075176_Duck Quack), duck-quack-3.mp3 (Duck quacking); unverändert
+Quelle: https://pixabay.com/sound-effects/quack-attack-190231/
+        https://pixabay.com/sound-effects/duck-quacking-37392/
+        https://pixabay.com/sound-effects/075176-duck-quack-40345/
 Lizenz: Pixabay Content License
