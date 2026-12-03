@@ -402,8 +402,7 @@ export default class GameoverScene extends Phaser.Scene {
     ];
 
     this.selectedIndex = 0;
-
-    this.selectButton(this.Buttons[0].button);
+    this.hasControllerSelection = false;
 
     // Outline showing where the controller is (drawn in update())
     this.selectionOutline = createSelectionOutline(this);
@@ -442,13 +441,19 @@ export default class GameoverScene extends Phaser.Scene {
   // On every frame
   update() {
     this.InputManager.update();
+    const controls = this.InputManager.getControlsP1;
+    const controllerInput =
+      controls.padUp || controls.padDown || controls.button3 || controls.button4;
+    if (this.InputManager.usingGamepad && controllerInput) {
+      this.hasControllerSelection = true;
+    }
+
     updateSelectionOutline(
       this,
       this.selectionOutline,
       this.Buttons?.[this.selectedIndex]?.button,
-      this.InputManager.usingGamepad,
+      this.InputManager.usingGamepad && this.hasControllerSelection,
     );
-    const controls = this.InputManager.getControlsP1;
     // Only Player 1's controller navigates the menu
     const up = controls.padUp;
     const down = controls.padDown;

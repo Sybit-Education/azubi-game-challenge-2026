@@ -147,7 +147,7 @@ export default class PopUpScene extends Phaser.Scene {
     this.selectedIndex = Phaser.Math.Wrap(this.selectedIndex, 0, items.length);
 
     items.forEach((item, index) => {
-      const selected = index === this.selectedIndex;
+      const selected = this.hasControllerSelection && index === this.selectedIndex;
       if (item.applySelection) {
         item.applySelection(selected);
       } else {
@@ -168,6 +168,14 @@ export default class PopUpScene extends Phaser.Scene {
     this.InputManager.update();
     this._updateButtonPrompts();
     const controls = this.InputManager.getControlsP1;
+    const controllerInput =
+      controls.padUp ||
+      controls.padDown ||
+      controls.button3 ||
+      controls.button4;
+    if (this.InputManager.usingGamepad && controllerInput) {
+      this.hasControllerSelection = true;
+    }
     const items = this.navigationItems;
     const upPressed = controls.up && this._hasReadVerticalInput && !this._previousUp;
     const downPressed = controls.down && this._hasReadVerticalInput && !this._previousDown;
@@ -227,7 +235,7 @@ export default class PopUpScene extends Phaser.Scene {
     this._closePrompt.setVisible(show);
 
     const selected = this.navigationItems?.[this.selectedIndex]?.button;
-    const showSelect = show && Boolean(selected);
+    const showSelect = show && this.hasControllerSelection && Boolean(selected);
     if (showSelect) placeLeftOf(this._selectPrompt, selected);
     this._selectPrompt.setVisible(showSelect);
   }
@@ -1174,11 +1182,11 @@ export default class PopUpScene extends Phaser.Scene {
   /** Initialises `selectedIndex` and builds the first `navigationItems` array. */
   _setupGamepadNavigation() {
     this.selectedIndex = 0;
+    this.hasControllerSelection = false;
     this._previousUp = false;
     this._previousDown = false;
     this._hasReadVerticalInput = false;
     this._rebuildNavigationItems();
-    this.updateGamepadSelection();
   }
 
   /**
