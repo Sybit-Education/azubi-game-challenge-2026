@@ -74,6 +74,8 @@ export default class ItemManager {
     if (index !== -1) {
       const oldPowerup = list[index];
 
+      oldPowerup.timerTween?.stop();
+      this.scene.tweens.killTweensOf(oldPowerup.icon);
       oldPowerup.icon.destroy();
       oldPowerup.overlay.destroy();
 
@@ -84,6 +86,37 @@ export default class ItemManager {
 
   getPlayerCar(player) {
     return player === 1 ? this.scene.car : this.scene.secondCar;
+  }
+
+  cancelPlayerEffects(player) {
+    const car = this.getPlayerCar(player);
+    for (const key of [
+      'shrinkTimer',
+      'growTimer',
+      'shieldTimer',
+      'shieldBlinkTimer',
+      'multiplierTimer',
+      'invulnerabilityTimer',
+      'iceTimer',
+      'oilTimer',
+    ]) {
+      car[key]?.remove();
+      car[key] = null;
+    }
+
+    for (const key of [`magnetTimerP${player}`, `magnetEventP${player}`]) {
+      this[key]?.remove();
+      this[key] = null;
+    }
+
+    this.carScaleTweens.delete(car);
+    car.shieldBlinkTween = null;
+    car.magnetActive = false;
+    this[`carshrinkP${player}`] = false;
+    this[`cargrowP${player}`] = false;
+    this[`schildAktivCar${player}`] = false;
+    this[`extraLifeActiveCar${player}`] = false;
+    this[`invulnerableCar${player}`] = false;
   }
 
   itemShrink(player) {
@@ -179,9 +212,10 @@ export default class ItemManager {
       },
     });
 
-    this.scene.time.delayedCall(1000, () => {
+    car.invulnerabilityTimer = this.scene.time.delayedCall(1000, () => {
       this[`invulnerableCar${playerNumber}`] = false;
       car.clearTint();
+      car.invulnerabilityTimer = null;
     });
 
     console.log('extra life used');
@@ -461,9 +495,10 @@ export default class ItemManager {
       });
     }
 
-    this.scene.time.delayedCall(1500, () => {
+    car.iceTimer = this.scene.time.delayedCall(1500, () => {
       car.iceTriggered = false;
       car.inputLocked = false;
+      car.iceTimer = null;
     });
   }
 
@@ -500,9 +535,10 @@ export default class ItemManager {
       });
     }
 
-    this.scene.time.delayedCall(1500, () => {
+    car.oilTimer = this.scene.time.delayedCall(1500, () => {
       car.oilTriggered = false;
       car.inputLocked = false;
+      car.oilTimer = null;
     });
   }
 
@@ -568,6 +604,9 @@ export default class ItemManager {
     ];
 
     for (const { number, controls, keys, budgetKey, extraLifeKey } of players) {
+      const car = this.getPlayerCar(number);
+      if (!car || !car.active || car.dead) continue;
+
       const getBudget = () => this[budgetKey];
       const spend = (price) => {
         this[budgetKey] -= price;

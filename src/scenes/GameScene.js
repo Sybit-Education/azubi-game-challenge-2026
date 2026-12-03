@@ -543,8 +543,14 @@ export default class GameScene extends Phaser.Scene {
 
     //only the car that got hit dies
     car.dead = true;
-    this.hud.greyOut(car === this.car ? 1 : 2);
-    this.InputManager.rumbleCrash(car === this.car ? 1 : 2, true);
+    const player = car === this.car ? 1 : 2;
+    car.wallRecoveryTimer?.remove();
+    car.wallRecoveryTimer = null;
+    this.tweens.killTweensOf(car);
+    this.ItemManager.cancelPlayerEffects(player);
+    this.hud.clearPowerups(player);
+    this.hud.greyOut(player);
+    this.InputManager.rumbleCrash(player, true);
 
     this.sound.play('collision-hit', { volume: 0.3 });
     this.sound.play('collision-bang', { volume: 0.3 });

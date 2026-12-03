@@ -366,7 +366,7 @@ export default class HUD {
 
     const progress = { value: 0 };
 
-    this.scene.tweens.add({
+    powerup.timerTween = this.scene.tweens.add({
       targets: progress,
       value: 1,
       duration,
@@ -398,6 +398,19 @@ export default class HUD {
         this.layoutPowerups();
       },
     });
+  }
+
+  clearPowerups(player) {
+    const list = player === 1 ? this.activePowerupsP1 : this.activePowerupsP2;
+    for (const powerup of list) {
+      powerup.timerTween?.stop();
+      this.scene.tweens.killTweensOf(powerup.icon);
+      powerup.icon.destroy();
+      powerup.overlay?.destroy();
+    }
+    list.length = 0;
+    this[`extraLifePowerupP${player}`] = null;
+    this.layoutPowerups();
   }
 
   layoutPowerups() {
