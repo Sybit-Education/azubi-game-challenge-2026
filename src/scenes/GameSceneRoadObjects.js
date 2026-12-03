@@ -29,9 +29,18 @@ function getSpawnY(scene, type) {
   return Math.min(-200, car.body.top - pixelsPerSecond * warningSeconds - 200);
 }
 
-function addPlayerCollider(scene, roadObject, callback) {
-  for (const car of [scene.car, scene.secondCar].filter(Boolean)) {
-    scene.physics.add.collider(car, roadObject, callback, undefined, scene);
+function addPlayerCollider(scene, roadObject, kind, callback, context = scene) {
+  for (const car of [scene.car, scene.secondCar]) {
+    if (!car || !car.active || car.dead) continue;
+
+    const collider = scene.physics.add[kind](car, roadObject, callback, undefined, context);
+    const removeCollider = () => {
+      car.off(Phaser.GameObjects.Events.DESTROY, removeCollider);
+      roadObject.off(Phaser.GameObjects.Events.DESTROY, removeCollider);
+      collider.destroy();
+    };
+    car.once(Phaser.GameObjects.Events.DESTROY, removeCollider);
+    roadObject.once(Phaser.GameObjects.Events.DESTROY, removeCollider);
   }
 }
 
@@ -57,111 +66,55 @@ export function createRoadObject(scene, type) {
 
     if (type === 'coin') {
       roadObject = new Coin(scene, roadObjectX, spawnY, lane);
-      scene.physics.add.overlap(scene.car, roadObject, scene.collectCoin, undefined, scene);
-
-      if (scene.secondCar) {
-        scene.physics.add.overlap(scene.secondCar, roadObject, scene.collectCoin, undefined, scene);
-      }
+      addPlayerCollider(scene, roadObject, 'overlap', scene.collectCoin);
     } else if (type === 'coinMultiplier') {
       roadObject = new CoinMultiplier(scene, roadObjectX, spawnY, lane);
-      scene.physics.add.overlap(
-        scene.car,
+      addPlayerCollider(
+        scene,
         roadObject,
+        'overlap',
         scene.ItemManager.multiplyCoins,
-        undefined,
         scene.ItemManager,
       );
-
-      if (scene.secondCar) {
-        scene.physics.add.overlap(
-          scene.secondCar,
-          roadObject,
-          scene.ItemManager.multiplyCoins,
-          undefined,
-          scene.ItemManager,
-        );
-      }
     } else if (type === 'item') {
       roadObject = new Item(scene, roadObjectX, spawnY, lane);
       roadObject.setScale(0.1);
-      scene.physics.add.overlap(scene.car, roadObject, scene.collectItem, undefined, scene);
-      if (scene.secondCar) {
-        scene.physics.add.overlap(scene.secondCar, roadObject, scene.collectItem, undefined, scene);
-      }
+      addPlayerCollider(scene, roadObject, 'overlap', scene.collectItem);
     } else if (type === 'extraLife') {
       roadObject = new ExtraLife(scene, roadObjectX, spawnY, lane);
       roadObject.setTexture('extraLife');
       roadObject.setScale(0.08);
-      scene.physics.add.overlap(scene.car, roadObject, scene.collectExtraLife, undefined, scene);
-
-      if (scene.secondCar) {
-        scene.physics.add.overlap(
-          scene.secondCar,
-          roadObject,
-          scene.collectExtraLife,
-          undefined,
-          scene,
-        );
-      }
+      addPlayerCollider(scene, roadObject, 'overlap', scene.collectExtraLife);
     } else if (type === 'enemy-car') {
       roadObject = new EnemyCar(scene, roadObjectX, spawnY, lane);
       roadObject.body.setSize(roadObject.width, roadObject.height);
       roadObject.body.setImmovable(true);
       roadObject.setDepth(9);
-      scene.physics.add.collider(
-        scene.car,
+      addPlayerCollider(
+        scene,
         roadObject,
+        'collider',
         scene.ItemManager.lebenCheck,
-        undefined,
         scene.ItemManager,
       );
-
-      if (scene.secondCar) {
-        scene.physics.add.collider(
-          scene.secondCar,
-          roadObject,
-          scene.ItemManager.lebenCheck,
-          undefined,
-          scene.ItemManager,
-        );
-      }
     } else if (type === 'ice') {
       roadObject = new Ice(scene, roadObjectX, spawnY, lane);
-      scene.physics.add.overlap(
-        scene.car,
+      addPlayerCollider(
+        scene,
         roadObject,
+        'overlap',
         scene.ItemManager.iceEffect,
-        undefined,
         scene.ItemManager,
       );
-
-      if (scene.secondCar) {
-        scene.physics.add.overlap(
-          scene.secondCar,
-          roadObject,
-          scene.ItemManager.iceEffect,
-          undefined,
-          scene.ItemManager,
-        );
-      }
     } else if (type === 'oil') {
       roadObject = new Oil(scene, roadObjectX, spawnY, lane);
-      scene.physics.add.overlap(
-        scene.car,
+      addPlayerCollider(
+        scene,
         roadObject,
+        'overlap',
         scene.ItemManager.oilEffect,
-        undefined,
         scene.ItemManager,
       );
-      if (scene.secondCar) {
-        scene.physics.add.overlap(
-          scene.secondCar,
-          roadObject,
-          scene.ItemManager.oilEffect,
-          undefined,
-          scene.ItemManager,
-        );
-      }
     } else if (type === 'random-obstacle') {
       roadObject = new RandomObstacle(scene, roadObjectX, spawnY, lane);
       const { width: hitboxWidthScale, height: hitboxHeightScale } = roadObject.hitboxScale;
@@ -175,7 +128,7 @@ export function createRoadObject(scene, type) {
         roadObject.body.offset.x + hitboxOffsetX,
         roadObject.body.offset.y + hitboxOffsetY,
       );
-      addPlayerCollider(scene, roadObject, (car, obstacle) =>
+      addPlayerCollider(scene, roadObject, 'collider', (car, obstacle) =>
         hitRandomObstacle(scene, car, obstacle),
       );
     }
