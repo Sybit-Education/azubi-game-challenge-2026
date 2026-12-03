@@ -5,6 +5,7 @@ import test from 'node:test';
 const phaser = `
   export default {
     Math: { Linear: (from, to, amount) => from + (to - from) * amount },
+    Physics: { Arcade: { Image: class {} } },
     TintModes: { FILL: 1 }
   };
 `;
@@ -17,13 +18,14 @@ const hooks = registerHooks({
   },
 });
 const { default: HUD } = await import('../../src/objects/HUD.js');
+const { default: Car } = await import('../../src/objects/Car.js');
 hooks.deregister();
 
 for (const multiplayer of [false, true]) {
   test(`static HUD frames are reused during ${multiplayer ? 'two-player' : 'single-player'} updates`, () => {
     const scene = createScene();
-    const player1 = createCar('1.23', 50);
-    const player2 = multiplayer ? createCar('0.45', 25) : null;
+    const player1 = createCar(1230, 50);
+    const player2 = multiplayer ? createCar(450, 25) : null;
     const hud = new HUD(scene, player1, player2);
 
     hud.update();
@@ -32,7 +34,7 @@ for (const multiplayer of [false, true]) {
       .filter(Boolean)
       .map((text) => text.fontSizeUpdates);
 
-    player1.distance = '1.24';
+    player1.meters = 1240;
     player1.score = 100;
     if (player2) player2.score = 75;
     hud.update();
@@ -63,15 +65,13 @@ for (const multiplayer of [false, true]) {
   });
 }
 
-function createCar(distance, score) {
+function createCar(meters, score) {
   return {
-    distance,
+    meters,
     score,
     dead: false,
     body: { velocity: { y: 0 } },
-    calculate_km() {
-      return this.distance;
-    },
+    calculate_km: Car.prototype.calculate_km,
   };
 }
 
