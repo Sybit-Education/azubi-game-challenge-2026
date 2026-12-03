@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { loadSettings } from '../../settings/gameSettings.js';
 import { rumble } from '../../objects/rumble.js';
 import { keepAudioOutputAwake } from '../../../audio/keepAudioOutputAwake.js';
+import { setMusicVolume } from '../../../audio/sounds.js';
 
 /** Initializes shared audio, fonts and settings before opening the selected menu. */
 export default class BootScene extends Phaser.Scene {
@@ -29,6 +30,8 @@ export default class BootScene extends Phaser.Scene {
     this.registry.set('vibration', settings.vibration);
     rumble.setLevel(settings.vibration);
     this.registry.set('joyConControls', settings.joyConControls);
+    this.registry.set('musicVolume', settings.musicVolume);
+    setMusicVolume(settings.musicVolume);
 
     this.scene.start(settings.gameMode === 'christmas' ? 'ChristmasScene' : 'MenuScene');
   }

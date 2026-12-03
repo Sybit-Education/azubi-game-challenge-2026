@@ -70,7 +70,7 @@ export default class MenuScene extends Phaser.Scene {
 
   // Create scene
   create(data) {
-    playSceneMusic(this, 'normal-menu-music', 0.7);
+    playSceneMusic(this, 'normal-menu-music', 1.3);
     console.log('PHASER.VERSION: ' + Phaser.VERSION);
 
     // Create InputManager instance and initialize it

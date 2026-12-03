@@ -191,6 +191,14 @@
           joy-con controls
         </button>
 
+        <button id="music-volume-down" type="button" aria-label="Music volume down">
+          music volume down
+        </button>
+        <button id="music-volume-up" type="button" aria-label="Music volume up">
+          music volume up
+        </button>
+        <p id="music-volume-status" class="sr-only" aria-live="polite"></p>
+
         <label class="sr-only" for="game-mode-menu">game mode</label>
         <button
           id="game-mode-menu"
@@ -304,6 +312,8 @@
     #game-mode-menu,
     #christmas-mode-choice,
     #accessible-toggle,
+    #music-volume-down,
+    #music-volume-up,
     #close-settings {
       cursor: pointer;
     }

@@ -38,6 +38,7 @@ import duckQuack1Url from './gameplay/duck-quack-1.mp3?url';
 import duckQuack2Url from './gameplay/duck-quack-2.mp3?url';
 import duckQuack3Url from './gameplay/duck-quack-3.mp3?url';
 import gnomeScreamUrl from './gameplay/gnome-scream.mp3?url';
+import { DEFAULT_SETTINGS } from '../src/settings/gameSettings.js';
 
 const duckQuackSounds = [
   { key: 'duck-quack-1', url: duckQuack1Url },
@@ -96,7 +97,18 @@ export function preloadSceneMusic(scene, key) {
 
 // The music track that's playing, and the scene it belongs to. A scene can take it over
 // (continueSceneMusic) so it keeps playing across a scene change, e.g. menu → leaderboard.
-let currentMusic = null; // { key, sound, owner, startMusic }
+let currentMusic = null; // { key, sound, owner, startMusic, volume }
+
+// The player's music volume setting (gameSettings.js, in percent) as a multiplier on the
+// volume each scene asks for. The default setting plays music exactly as loud as the
+// scenes ask; 0 % mutes it, 100 % doubles it.
+let musicVolumeFactor = 1;
+
+/** Applies the music volume setting (percent) right away, also to music already playing. */
+export function setMusicVolume(percent) {
+  musicVolumeFactor = percent / DEFAULT_SETTINGS.musicVolume;
+  currentMusic?.sound.setVolume(currentMusic.volume * musicVolumeFactor);
+}
 
 function stopCurrentMusic(scene) {
   if (!currentMusic) return;
@@ -131,7 +143,7 @@ export function playSceneMusic(scene, key, volume, loopKey = null) {
   // Already playing (taken over from the previous scene): keep it going, no restart
   if (currentMusic?.key === key) {
     currentMusic.volume = volume;
-    currentMusic.sound.setVolume(volume);
+    currentMusic.sound.setVolume(volume * musicVolumeFactor);
     if (currentMusic.owner !== scene) claimMusic(scene);
     // Restart it if something stopped it in the meantime
     if (!currentMusic.sound.isPlaying && !scene.sound.locked) currentMusic.sound.play();
@@ -139,14 +151,20 @@ export function playSceneMusic(scene, key, volume, loopKey = null) {
   }
 
   stopCurrentMusic(scene);
-  const sound = scene.sound.add(key, { loop: loopKey === null, volume });
+  const sound = scene.sound.add(key, {
+    loop: loopKey === null,
+    volume: volume * musicVolumeFactor,
+  });
   const music = { key, sound, owner: null, startMusic: null, volume };
   const startMusic = () => {
     if (loopKey) {
       sound.once('complete', () => {
         if (currentMusic !== music) return;
         sound.destroy();
-        music.sound = scene.sound.add(loopKey, { loop: true, volume: music.volume });
+        music.sound = scene.sound.add(loopKey, {
+          loop: true,
+          volume: music.volume * musicVolumeFactor,
+        });
         music.sound.play();
       });
     }

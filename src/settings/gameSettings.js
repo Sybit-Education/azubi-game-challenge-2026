@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // 'joystick': only the stick: left / right steer, up = gas, down = brake (SL/SR unused)
   // 'pedals':   SL brakes, SR gives gas, the stick only steers
   joyConControls: 'joystick',
+  musicVolume: 50, // percent, 0–100
 });
 
 export const VIBRATION_LEVELS = Object.freeze(['full', 'reduced', 'off']);
@@ -33,6 +34,9 @@ function normalizeSettings(settings) {
     joyConControls: JOYCON_CONTROLS.includes(settings?.joyConControls)
       ? settings.joyConControls
       : DEFAULT_SETTINGS.joyConControls,
+    musicVolume: Number.isFinite(settings?.musicVolume)
+      ? Math.min(100, Math.max(0, settings.musicVolume))
+      : DEFAULT_SETTINGS.musicVolume,
   };
 
   return normalized;
