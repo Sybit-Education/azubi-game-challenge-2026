@@ -65,6 +65,18 @@ for (const multiplayer of [false, true]) {
   });
 }
 
+test('player 2 death indicator follows viewport width without redrawing the frames', () => {
+  const scene = createScene();
+  const hud = new HUD(scene, createCar(1230, 50), createCar(450, 25));
+  const clears = [hud.statsFrame.clears, hud.statsFrame2.clears];
+
+  scene.scale.width = 1280;
+  hud.update();
+
+  assert.deepEqual([hud.death2.x, hud.death2.y], [1180, 25]);
+  assert.deepEqual([hud.statsFrame.clears, hud.statsFrame2.clears], clears);
+});
+
 function createCar(meters, score) {
   return {
     meters,

@@ -202,12 +202,7 @@ export default class HUD {
     if (this.secondCar) {
       this.drawStatsFrame(this.statsFrame2, this.statsBackground2);
       this.death.setOrigin(0.5);
-      this.death2
-        .setPosition(
-          this.scene.scale.width - this.statsBackground2.displayWidth / 2,
-          this.statsBackground2.displayHeight / 2,
-        )
-        .setOrigin(0.5);
+      this.death2.setOrigin(0.5);
     }
   }
 
@@ -265,6 +260,10 @@ export default class HUD {
         this.speedoMeterPointer2,
         0.1,
         false,
+      );
+      this.death2.setPosition(
+        this.scene.scale.width - this.statsBackground2.displayWidth / 2,
+        this.statsBackground2.displayHeight / 2,
       );
     } else {
       this.distanceText.setText(`Distance: ${this.car.calculate_km()} km`);
