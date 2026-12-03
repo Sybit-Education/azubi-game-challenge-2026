@@ -396,6 +396,10 @@ export default class ItemManager {
       to: 1,
       duration: 1000,
       onUpdate: (tween) => {
+        if (!target.active) {
+          return;
+        }
+
         const t = tween.getValue();
         target.y = startY + t * 25 - Math.sin(t * Math.PI) * 350;
 
