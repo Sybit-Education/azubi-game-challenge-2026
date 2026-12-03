@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
 import { preloadMenuSounds, playMenuClick, bindMenuFocusSounds } from '../../../audio/sounds.js';
-import { preloadSceneMusic, playSceneMusic } from '../../../audio/sounds.js';
+import { preloadSceneMusic, playSceneMusic, continueSceneMusic } from '../../../audio/sounds.js';
 
 import { positionAccessibleControls } from '../../accessibility/positionControls.js';
 import { preserveNativeKeyboard } from '../../accessibility/nativeKeyboard.js';
@@ -22,6 +22,11 @@ export default class MenuScene extends Phaser.Scene {
   // Constructor
   constructor() {
     super('MenuScene');
+  }
+
+  // Keeps the menu music playing instead of restarting it (see continueSceneMusic)
+  init() {
+    continueSceneMusic(this, 'normal-menu-music');
   }
 
   // Pre load images

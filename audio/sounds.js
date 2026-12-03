@@ -9,7 +9,8 @@ import secondChristmasSound from './menu/winter-wind.mp3?url';
 import normalMenuMusicUrl from './music/normalMenu.mp3?url';
 import christmasMenuMusicUrl from './music/christmasMenu.mp3?url';
 import christmasGameplayMusicUrl from './music/christmasGameplay.mp3?url';
-import normalGameplayMusicUrl from './music/normal-gameplay.mp3?url';
+import normalGameplayBeginningUrl from './music/normal-gameplay-beginning.wav?url';
+import normalGameplayLoopUrl from './music/normal-gameplay-infinite-loop.wav?url';
 import collectCoinUrl from './gameplay/collect-coin.mp3?url';
 import collectExtraLifeUrl from './gameplay/collect-extra-life.mp3?url';
 import coinMultiplierPickedUpUrl from './gameplay/coin-multiplier-picked-up.mp3?url';
@@ -87,14 +88,72 @@ export function preloadSceneMusic(scene, key) {
       loadSound(scene, key, christmasGameplayMusicUrl);
       break;
     case 'normal-gameplay-music':
-      loadSound(scene, key, normalGameplayMusicUrl);
+      loadSound(scene, 'normal-gameplay-beginning', normalGameplayBeginningUrl);
+      loadSound(scene, 'normal-gameplay-infinite-loop', normalGameplayLoopUrl);
       break;
   }
 }
 
-export function playSceneMusic(scene, key, volume) {
-  const music = scene.sound.add(key, { loop: true, volume });
-  const startMusic = () => music.play();
+// The music track that's playing, and the scene it belongs to. A scene can take it over
+// (continueSceneMusic) so it keeps playing across a scene change, e.g. menu → leaderboard.
+let currentMusic = null; // { key, sound, owner, startMusic }
+
+function stopCurrentMusic(scene) {
+  if (!currentMusic) return;
+  scene.sound.off('unlocked', currentMusic.startMusic);
+  currentMusic.sound.destroy();
+  currentMusic = null;
+}
+
+// Makes `scene` the owner of the current music. When the owner shuts down, the music
+// stops, unless the next scene took it over in the meantime (scenes do that in init(),
+// which runs right after the previous scene shuts down, in the same game step).
+function claimMusic(scene) {
+  const music = currentMusic;
+  music.owner = scene;
+  scene.events.once('shutdown', () => {
+    scene.game.events.once('poststep', () => {
+      if (currentMusic === music && music.owner === scene) stopCurrentMusic(scene);
+    });
+  });
+}
+
+/**
+ * Keeps the music from the previous scene playing in `scene`. With `key`, only that
+ * track is kept (so a menu doesn't adopt the race music). Call it from init().
+ */
+export function continueSceneMusic(scene, key) {
+  if (!currentMusic || (key && currentMusic.key !== key)) return;
+  claimMusic(scene);
+}
+
+export function playSceneMusic(scene, key, volume, loopKey = null) {
+  // Already playing (taken over from the previous scene): keep it going, no restart
+  if (currentMusic?.key === key) {
+    currentMusic.volume = volume;
+    currentMusic.sound.setVolume(volume);
+    if (currentMusic.owner !== scene) claimMusic(scene);
+    // Restart it if something stopped it in the meantime
+    if (!currentMusic.sound.isPlaying && !scene.sound.locked) currentMusic.sound.play();
+    return;
+  }
+
+  stopCurrentMusic(scene);
+  const sound = scene.sound.add(key, { loop: loopKey === null, volume });
+  const music = { key, sound, owner: null, startMusic: null, volume };
+  const startMusic = () => {
+    if (loopKey) {
+      sound.once('complete', () => {
+        if (currentMusic !== music) return;
+        sound.destroy();
+        music.sound = scene.sound.add(loopKey, { loop: true, volume: music.volume });
+        music.sound.play();
+      });
+    }
+    sound.play();
+  };
+  music.startMusic = startMusic;
+  currentMusic = music;
 
   // The first menu may open before the browser allows audio playback.
   if (scene.sound.locked) {
@@ -102,11 +161,7 @@ export function playSceneMusic(scene, key, volume) {
   } else {
     startMusic();
   }
-
-  scene.events.once('shutdown', () => {
-    scene.sound.off('unlocked', startMusic);
-    music.destroy();
-  });
+  claimMusic(scene);
 }
 
 export function preloadGameplaySounds(scene) {

@@ -12,7 +12,7 @@ import {
 } from '../../objects/menuNavigation.js';
 
 import { preloadMenuSounds, playMenuClick, bindMenuFocusSounds } from '../../../audio/sounds.js';
-import { preloadSceneMusic, playSceneMusic } from '../../../audio/sounds.js';
+import { preloadSceneMusic, playSceneMusic, continueSceneMusic } from '../../../audio/sounds.js';
 
 import { positionAccessibleControls } from '../../accessibility/positionControls.js';
 import { preserveNativeKeyboard } from '../../accessibility/nativeKeyboard.js';
@@ -21,6 +21,11 @@ export default class ChristmasScene extends Phaser.Scene {
   // Constructor
   constructor() {
     super('ChristmasScene');
+  }
+
+  // Keeps the menu music playing instead of restarting it (see continueSceneMusic)
+  init() {
+    continueSceneMusic(this, 'christmas-menu-music');
   }
 
   // Pre load images
