@@ -182,8 +182,9 @@ export default class GameScene extends Phaser.Scene {
   // BootScene loads the font; initialize synchronously before Phaser starts update().
   create() {
     // With accessibility on, the music stays quiet so the announcements are easy to hear.
-    const musicVolume = this.registry.get('accessibility enabled') ? 0.05 : 0.1;
+    let musicVolume = this.registry.get('accessibility enabled') ? 0.15 : 0.33;
     if (this.registry.get('gameMode') === 'christmas') {
+      musicVolume = this.registry.get('accessibility enabled') ? 0.04 : 0.09;
       playSceneMusic(this, 'christmas-gameplay-music', musicVolume);
     } else {
       playSceneMusic(

@@ -99,6 +99,26 @@ function addPill(scene, key, text, arrow) {
   addTexture(scene, key, canvas);
 }
 
+// Square button (same height as a pill) with a single centred symbol, e.g. "+" / "-"
+function addSquareButton(scene, key, symbol) {
+  const size = PILL.height;
+  const canvas = newCanvas(size, size);
+  const context = canvas.getContext('2d');
+  context.beginPath();
+  context.roundRect(
+    PILL.outline / 2,
+    PILL.outline / 2,
+    size - PILL.outline,
+    size - PILL.outline,
+    30,
+  );
+  context.lineWidth = PILL.outline;
+  context.strokeStyle = OUTLINE_COLOR;
+  context.stroke();
+  drawText(context, symbol, size / 2, PILL.textTop, PILL.textHeight, TEXT_COLOR, 'center');
+  addTexture(scene, key, canvas);
+}
+
 function addSwitch(scene, key, on) {
   const canvas = newCanvas(SWITCH.width, SWITCH.height);
   const context = canvas.getContext('2d');
@@ -145,6 +165,10 @@ export function createSettingsTextures(scene) {
   // Info per choice, explaining what it does
   addLabel(scene, 'joyConControlsInfo-joystick', 'STICK STEERS\nUP = GAS, DOWN = BRAKE', info);
   addLabel(scene, 'joyConControlsInfo-pedals', 'STICK STEERS\nSL = BRAKE, SR = GAS', info);
+
+  addLabel(scene, 'musicVolumeLabel', 'MUSIC VOLUME', label);
+  addSquareButton(scene, 'musicVolumeButtonMinus', '-');
+  addSquareButton(scene, 'musicVolumeButtonPlus', '+');
 
   addSwitch(scene, 'switchOn', true);
   addSwitch(scene, 'switchOff', false);

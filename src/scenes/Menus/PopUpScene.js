@@ -1,7 +1,12 @@
 import Phaser from 'phaser';
 
 import InputManager from '../../objects/InputManager.js';
-import { preloadMenuSounds, playMenuClick, bindMenuFocusSounds } from '../../../audio/sounds.js';
+import {
+  preloadMenuSounds,
+  playMenuClick,
+  bindMenuFocusSounds,
+  setMusicVolume,
+} from '../../../audio/sounds.js';
 import { menuMoveFeedback } from '../../objects/menuNavigation.js';
 import {
   addButtonPrompt,
@@ -69,6 +74,8 @@ const OPTION_SETTINGS = {
     apply: (level) => rumble.setLevel(level),
   },
 };
+
+const MUSIC_VOLUME_STEP = 10;
 
 const DIM_ALPHA = 0.48;
 const ROW_GAP_BASE = 120;
@@ -252,6 +259,9 @@ export default class PopUpScene extends Phaser.Scene {
       accessibilityToggle: document.getElementById('accessible-toggle'),
       gameModeMenu: document.getElementById('game-mode-menu'),
       christmasModeChoice: document.getElementById('christmas-mode-choice'),
+      musicVolumeDown: document.getElementById('music-volume-down'),
+      musicVolumeUp: document.getElementById('music-volume-up'),
+      musicVolumeStatus: document.getElementById('music-volume-status'),
     };
   }
 
@@ -304,8 +314,9 @@ export default class PopUpScene extends Phaser.Scene {
     const row1Y = height * 0.2;
     const row2Y = row1Y + rowGap;
     const joyConControlsY = row1Y + rowGap * 2;
+    const musicVolumeY = row1Y + rowGap * 3;
     // Vibration comes last, so its dropdown opens into the free space below
-    const vibrationY = row1Y + rowGap * 3;
+    const vibrationY = row1Y + rowGap * 4;
     const closeLabelY = (row1Y + rowGap * 3) * 2;
 
     const background = this.add.image(width * 0.8, 0, 'settingsBackground').setOrigin(0.5);
@@ -386,6 +397,38 @@ export default class PopUpScene extends Phaser.Scene {
       .setAlpha(0)
       .setInteractive();
 
+    // Music volume: [-] 50% [+]
+    const musicVolumeLabel = this.add
+      .image(leftColumn, musicVolumeY, 'musicVolumeLabel')
+      .setScale(SCALE_LABEL_LARGE * s)
+      .setOrigin(0);
+
+    this._musicVolumeButtonPlus = this.add
+      .image(rightColumn, musicVolumeY, 'musicVolumeButtonPlus')
+      .setOrigin(1, 0)
+      .setScale(SCALE_MODE_BTN * s)
+      .setInteractive();
+
+    const buttonSize = this._musicVolumeButtonPlus.displayWidth;
+    // Room on both sides of the text for the controller button icon (52 px + gap)
+    const spacing = 110 * s;
+    const textX = rightColumn - buttonSize - spacing;
+
+    this._musicVolumeText = this.add
+      .text(textX, musicVolumeY + buttonSize / 2, '', {
+        fontFamily: 'Tiny5',
+        fontSize: `${40 * s}px`,
+      })
+      .setOrigin(0.5);
+
+    this._musicVolumeButtonMinus = this.add
+      .image(textX - spacing, musicVolumeY, 'musicVolumeButtonMinus')
+      .setOrigin(1, 0)
+      .setScale(SCALE_MODE_BTN * s)
+      .setInteractive();
+
+    this._updateMusicVolumeText();
+
     this._activeModeButton = this._isChristmasMode
       ? this._christmasModeButton
       : this._standardModeButton;
@@ -411,8 +454,30 @@ export default class PopUpScene extends Phaser.Scene {
       this._accessibilityKnob,
       this._standardModeButton,
       this._christmasModeButton,
+      musicVolumeLabel,
+      this._musicVolumeButtonPlus,
+      this._musicVolumeButtonMinus,
+      this._musicVolumeText,
       ...this._optionRows.flatMap((row) => [row.label, row.info, ...Object.values(row.buttons)]),
     ];
+  }
+
+  // -------------------------------------------------------------------------
+  // Music volume
+  // -------------------------------------------------------------------------
+
+  _changeMusicVolume(delta) {
+    const volume = Phaser.Math.Clamp(this.registry.get('musicVolume') + delta, 0, 100);
+    playMenuClick(this);
+    this.registry.set('musicVolume', volume);
+    setSetting('musicVolume', volume);
+    setMusicVolume(volume);
+    this._updateMusicVolumeText();
+    this._html.musicVolumeStatus.textContent = `Music volume ${volume} percent`; // screen readers
+  }
+
+  _updateMusicVolumeText() {
+    this._musicVolumeText.setText(`${this.registry.get('musicVolume')}%`);
   }
 
   // -------------------------------------------------------------------------
@@ -898,8 +963,15 @@ export default class PopUpScene extends Phaser.Scene {
    * positions the accessible overlay controls and schedules cleanup on shutdown.
    */
   _setupHtmlEventHandlers() {
-    const { dialog, accessibilityToggle, gameModeMenu, christmasModeChoice, closeSettingsBtn } =
-      this._html;
+    const {
+      dialog,
+      accessibilityToggle,
+      gameModeMenu,
+      christmasModeChoice,
+      closeSettingsBtn,
+      musicVolumeDown,
+      musicVolumeUp,
+    } = this._html;
     const s = this._uiScale;
 
     // Prevent Phaser from receiving events that target HTML form controls
@@ -916,6 +988,8 @@ export default class PopUpScene extends Phaser.Scene {
     this._handleGameModeClick = () => this._toggleDropdown();
     this._handleAlternateModeClick = () => this._chooseAlternateMode();
     this._handleCloseClick = () => this._close();
+    this._handleMusicVolumeDown = () => this._changeMusicVolume(-MUSIC_VOLUME_STEP);
+    this._handleMusicVolumeUp = () => this._changeMusicVolume(MUSIC_VOLUME_STEP);
     this._handleModeShortcut = (event) => {
       if (event.key.toLowerCase() === 'm') this._close();
     };
@@ -942,6 +1016,8 @@ export default class PopUpScene extends Phaser.Scene {
     gameModeMenu.addEventListener('click', this._handleGameModeClick);
     christmasModeChoice.addEventListener('click', this._handleAlternateModeClick);
     closeSettingsBtn.addEventListener('click', this._handleCloseClick);
+    musicVolumeDown.addEventListener('click', this._handleMusicVolumeDown);
+    musicVolumeUp.addEventListener('click', this._handleMusicVolumeUp);
     dialog.addEventListener('keydown', this._handleModeShortcut);
     dialog.addEventListener('cancel', this._handleCancel);
 
@@ -956,6 +1032,18 @@ export default class PopUpScene extends Phaser.Scene {
     this._bindOverlayHover(
       christmasModeChoice,
       () => this._inactiveModeButton,
+      SCALE_MODE_BTN * s,
+      HOVER_SCALE_FACTOR,
+    );
+    this._bindOverlayHover(
+      musicVolumeDown,
+      this._musicVolumeButtonMinus,
+      SCALE_MODE_BTN * s,
+      HOVER_SCALE_FACTOR,
+    );
+    this._bindOverlayHover(
+      musicVolumeUp,
+      this._musicVolumeButtonPlus,
       SCALE_MODE_BTN * s,
       HOVER_SCALE_FACTOR,
     );
@@ -981,6 +1069,8 @@ export default class PopUpScene extends Phaser.Scene {
       'close-settings',
       'accessible-toggle',
       'game-mode-menu',
+      'music-volume-down',
+      'music-volume-up',
       ...this._optionRows.map((row) => row.config.htmlIds[0]),
     ]);
 
@@ -989,12 +1079,21 @@ export default class PopUpScene extends Phaser.Scene {
 
   /** Each hidden HTML control paired with the Phaser object it sits on top of. */
   _accessibleControlPairs() {
-    const { closeSettingsBtn, accessibilityToggle, gameModeMenu, christmasModeChoice } = this._html;
+    const {
+      closeSettingsBtn,
+      accessibilityToggle,
+      gameModeMenu,
+      christmasModeChoice,
+      musicVolumeDown,
+      musicVolumeUp,
+    } = this._html;
     return [
       [closeSettingsBtn, this._closeButton],
       [accessibilityToggle, this._accessibilitySwitch],
       [gameModeMenu, this._activeModeButton],
       [christmasModeChoice, this._inactiveModeButton],
+      [musicVolumeDown, this._musicVolumeButtonMinus],
+      [musicVolumeUp, this._musicVolumeButtonPlus],
       ...this._optionRows.flatMap((row) =>
         row.html.map((element, slot) => [element, this._optionSlot(row, slot)]),
       ),
@@ -1010,6 +1109,9 @@ export default class PopUpScene extends Phaser.Scene {
       christmasModeChoice,
       closeSettingsBtn,
       settingsBtn,
+      musicVolumeDown,
+      musicVolumeUp,
+      musicVolumeStatus,
     } = this._html;
     NATIVE_INPUT_EVENTS.forEach((name) => dialog.removeEventListener(name, this._stopPhaserInput));
     accessibilityToggle.removeEventListener('change', this._handleAccessibilityChange);
@@ -1019,6 +1121,9 @@ export default class PopUpScene extends Phaser.Scene {
     gameModeMenu.removeEventListener('click', this._handleGameModeClick);
     christmasModeChoice.removeEventListener('click', this._handleAlternateModeClick);
     closeSettingsBtn.removeEventListener('click', this._handleCloseClick);
+    musicVolumeDown.removeEventListener('click', this._handleMusicVolumeDown);
+    musicVolumeUp.removeEventListener('click', this._handleMusicVolumeUp);
+    musicVolumeStatus.textContent = '';
     dialog.removeEventListener('keydown', this._handleModeShortcut);
     dialog.removeEventListener('cancel', this._handleCancel);
     this._cleanupSwitchHover?.();
@@ -1119,6 +1224,22 @@ export default class PopUpScene extends Phaser.Scene {
           applySelection: (selected) => this._setOptionHighlight(button, 'selected', selected),
         });
       });
+
+      // The music volume row sits on screen between Joy-Con controls and haptic feedback
+      if (row.key === 'joyConControls') {
+        this.navigationItems.push(
+          {
+            button: this._musicVolumeButtonMinus,
+            action: () => this._changeMusicVolume(-MUSIC_VOLUME_STEP),
+            scale: SCALE_MODE_BTN * s,
+          },
+          {
+            button: this._musicVolumeButtonPlus,
+            action: () => this._changeMusicVolume(MUSIC_VOLUME_STEP),
+            scale: SCALE_MODE_BTN * s,
+          },
+        );
+      }
     }
   }
 }
