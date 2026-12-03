@@ -45,13 +45,16 @@ export default class LeaderboardScene extends Phaser.Scene {
     this.InputManager = new InputManager(this);
     this.InputManager.create();
 
-    this.currentFilter = 'all'; // default filter
-    this.searchQuery = '';
+    this.currentFilter = data?.currentFilter ?? 'all';
+    this.searchQuery = data?.searchQuery ?? '';
     this.maxSearchLength = 45;
     this.isSortDropdownOpen = false;
     this.isFilterDropdownOpen = false;
     this.openDropdown = null;
     this.leaderboardTable = new LeaderboardTable(this);
+    this.leaderboardTable.currentFilter = this.currentFilter;
+    this.leaderboardTable.currentSort = data?.currentSort ?? 'distance';
+    this.leaderboardTable.currentSearch = this.searchQuery;
     const leaderboard = await this.leaderboardTable.loadEntries();
 
     this.scaleFactor = Math.min(this.scale.width / 1920, this.scale.height / 1080);
@@ -214,17 +217,19 @@ export default class LeaderboardScene extends Phaser.Scene {
         {
           label: 'ALL',
           value: 'all',
-          selected: true,
+          selected: this.currentFilter === 'all',
           callback: () => this.changeFilter('all'),
         },
         {
           label: 'BLINDED',
           value: 'blinded',
+          selected: this.currentFilter === 'blinded',
           callback: () => this.changeFilter('blinded'),
         },
         {
           label: 'SIGHTED',
           value: 'non-blinded',
+          selected: this.currentFilter === 'non-blinded',
           callback: () => this.changeFilter('non-blinded'),
         },
       ],
@@ -246,12 +251,13 @@ export default class LeaderboardScene extends Phaser.Scene {
       {
         label: 'DISTANCE',
         value: 'distance',
-        selected: true,
+        selected: this.leaderboardTable.currentSort === 'distance',
         callback: () => this.changeSort('distance'),
       },
       {
         label: 'SCORE',
         value: 'score',
+        selected: this.leaderboardTable.currentSort === 'score',
         callback: () => this.changeSort('score'),
       },
     ]);
@@ -384,11 +390,12 @@ export default class LeaderboardScene extends Phaser.Scene {
     this.scene.start(menu, { focusTarget: 'leaderboard-btn' });
   }
 
-  // Controller focus for the FILTER / SORT buttons and their dropdowns.
+  // Controller focus for the FILTER / SORT buttons and the search field.
   createControllerNavigation() {
     this.navButtons = [
       { button: this.filterButton, dropdown: this.filterDropdown },
       { button: this.sortButton, dropdown: this.sortDropdown },
+      { button: this.searchBackground, dropdown: null },
     ];
     this.navIndex = 0;
     this.dropdownIndex = -1; // highlighted dropdown row, -1 while no dropdown is open
@@ -406,7 +413,9 @@ export default class LeaderboardScene extends Phaser.Scene {
 
     const { dropdown } = this.navButtons[this.navIndex];
     // Closed by the mouse: drop the controller highlight so it isn't stuck on reopening
-    if (!dropdown.isOpen && this.dropdownIndex >= 0) this.highlightDropdownItem(dropdown, -1);
+    if (dropdown && !dropdown.isOpen && this.dropdownIndex >= 0) {
+      this.highlightDropdownItem(dropdown, -1);
+    }
 
     if (controls.button4) {
       if (this.openDropdown) this.closeDropdownFromController();
@@ -418,7 +427,7 @@ export default class LeaderboardScene extends Phaser.Scene {
     // Parallax follows the controller's selection like it follows the mouse
     if (this.InputManager.usingGamepad) {
       const current = this.navButtons[this.navIndex];
-      const row = current.dropdown.isOpen && current.dropdown.items[this.dropdownIndex]?.row;
+      const row = current.dropdown?.isOpen && current.dropdown.items[this.dropdownIndex]?.row;
       this.parallax?.focusOn(row || current.button);
     }
     updateSelectionOutline(
@@ -438,9 +447,9 @@ export default class LeaderboardScene extends Phaser.Scene {
     }
     // X confirms; Enter (also button3) is ignored so typing a search doesn't open dropdowns
     const confirm = controls.button3 && this.InputManager.usingGamepad;
-    const { dropdown } = this.navButtons[this.navIndex];
+    const { dropdown, button } = this.navButtons[this.navIndex];
 
-    if (dropdown.isOpen) {
+    if (dropdown?.isOpen) {
       const count = dropdown.items.length;
       if (pressed.up || pressed.down) {
         const step = pressed.down ? 1 : -1;
@@ -463,10 +472,23 @@ export default class LeaderboardScene extends Phaser.Scene {
     }
     if (confirm) {
       playMenuClick(this);
+      if (button === this.searchBackground) {
+        this.openSearchKeyboard();
+        return;
+      }
       this.toggleDropdown(dropdown);
       const selected = dropdown.items.findIndex((item) => item.selected);
       this.highlightDropdownItem(dropdown, Math.max(0, selected));
     }
+  }
+
+  openSearchKeyboard() {
+    this.scene.start('NameInputScene', {
+      isLeaderboardSearch: true,
+      searchQuery: this.searchQuery,
+      currentFilter: this.currentFilter,
+      currentSort: this.leaderboardTable.currentSort,
+    });
   }
 
   // Moves the controller highlight to dropdown row `index` (-1 clears it),
