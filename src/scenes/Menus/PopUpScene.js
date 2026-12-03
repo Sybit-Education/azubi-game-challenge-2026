@@ -993,6 +993,12 @@ export default class PopUpScene extends Phaser.Scene {
       playMenuClick(this);
       this._setAccessibilityEnabled(accessibilityToggle.checked);
     };
+    this._handleAccessibilityKeydown = (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (!event.repeat) accessibilityToggle.click();
+      }
+    };
     this._handleGameModeClick = () => this._toggleDropdown();
     this._handleAlternateModeClick = () => this._chooseAlternateMode();
     this._handleCloseClick = () => this._close();
@@ -1021,6 +1027,7 @@ export default class PopUpScene extends Phaser.Scene {
     );
 
     accessibilityToggle.addEventListener('change', this._handleAccessibilityChange);
+    accessibilityToggle.addEventListener('keydown', this._handleAccessibilityKeydown);
     gameModeMenu.addEventListener('click', this._handleGameModeClick);
     christmasModeChoice.addEventListener('click', this._handleAlternateModeClick);
     closeSettingsBtn.addEventListener('click', this._handleCloseClick);
@@ -1123,6 +1130,7 @@ export default class PopUpScene extends Phaser.Scene {
     } = this._html;
     NATIVE_INPUT_EVENTS.forEach((name) => dialog.removeEventListener(name, this._stopPhaserInput));
     accessibilityToggle.removeEventListener('change', this._handleAccessibilityChange);
+    accessibilityToggle.removeEventListener('keydown', this._handleAccessibilityKeydown);
     this._optionClickHandlers.forEach(([element, handler]) =>
       element.removeEventListener('click', handler),
     );
