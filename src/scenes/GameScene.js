@@ -169,7 +169,14 @@ export default class GameScene extends Phaser.Scene {
     this.load.image('shrink', 'assets/images/hud-icons/shrink.png');
     this.load.image('grow', 'assets/images/hud-icons/grow.png');
     this.load.image('stats-border', 'assets/images/hud-icons/stats-border.png');
-    this.load.image('itemshop-ui-border', 'assets/images/hud-icons/itemshop-ui-border.png');
+    this.load.image(
+      'itemshop-ui-border-singleplayer',
+      'assets/images/hud-icons/itemshop-ui-border-singleplayer.png',
+    );
+    this.load.image(
+      'itemshop-ui-border-multiplayer',
+      'assets/images/hud-icons/itemshop-ui-border-multiplayer.png',
+    );
     this.load.image('itemshop-ui-border1', 'assets/images/hud-icons/itemshop-ui-border1.png');
     this.load.image('speed-ui-border', 'assets/images/hud-icons/speed-ui-border.png');
     this.load.image('speed-ui-border1', 'assets/images/hud-icons/speed-ui-border1.png');
@@ -262,11 +269,14 @@ export default class GameScene extends Phaser.Scene {
 
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.separateOverlappingCars, this);
 
+    const hotbarTexture = this.isMultiplayer
+      ? 'itemshop-ui-border-multiplayer'
+      : 'itemshop-ui-border-singleplayer';
     this.hotbar = this.add
       .image(
         this.hud.statsBackground.x * scaleFactor,
         this.hud.statsBackground.displayHeight,
-        'itemshop-ui-border',
+        hotbarTexture,
       )
       .setOrigin(0, 0)
       .setDepth(HUD_DEPTH + 1000)
@@ -295,7 +305,7 @@ export default class GameScene extends Phaser.Scene {
 
     if (this.isMultiplayer) {
       this.hotbar2 = this.add
-        .image(this.scale.width - this.hotbar.displayWidth, this.hotbar.y, 'itemshop-ui-border')
+        .image(this.scale.width - this.hotbar.displayWidth, this.hotbar.y, hotbarTexture)
         .setOrigin(0, 0)
         .setDepth(HUD_DEPTH + 1000)
         .setScrollFactor(0)

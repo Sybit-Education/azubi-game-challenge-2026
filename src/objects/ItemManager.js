@@ -617,22 +617,22 @@ export default class ItemManager {
       };
 
       if (
-        // Gamepad: A buys the shield, B shrinks, Y buys the extra life
+        // Gamepad: A shrinks, B buys the shield, Y buys the extra life
         (Phaser.Input.Keyboard.JustDown(keys[0]) || controls.button1) &&
-        getBudget() >= this.itemShieldPrize
-      ) {
-        this.itemShield(number);
-        this.inputManager.rumbleItem(number, 'shield', { fromBox: false });
-        spend(this.itemShieldPrize);
-      }
-
-      if (
-        (Phaser.Input.Keyboard.JustDown(keys[1]) || controls.button2) &&
         getBudget() >= this.itemShrinkPrize
       ) {
         this.itemShrink(number);
         this.inputManager.rumbleItem(number, 'shrink', { fromBox: false });
         spend(this.itemShrinkPrize);
+      }
+
+      if (
+        (Phaser.Input.Keyboard.JustDown(keys[1]) || controls.button2) &&
+        getBudget() >= this.itemShieldPrize
+      ) {
+        this.itemShield(number);
+        this.inputManager.rumbleItem(number, 'shield', { fromBox: false });
+        spend(this.itemShieldPrize);
       }
 
       if (

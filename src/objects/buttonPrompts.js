@@ -35,11 +35,11 @@ export function addButtonPrompt(scene, button, size) {
   return image.setVisible(false);
 }
 
-// Shop hotbar: centres of the item slots in the new P1/P2 item-shop assets.
+// Shop hotbar: centres of the numbered slots in the single/multiplayer shop assets.
 const SHOP_SLOTS = [
-  { x: 0.16, y: 0.5, button: 'a' },
-  { x: 0.38, y: 0.5, button: 'b' },
-  { x: 0.6, y: 0.5, button: 'y' },
+  { x: 0.11, y: 0.5, button: 'a' },
+  { x: 0.26, y: 0.5, button: 'b' },
+  { x: 0.4, y: 0.5, button: 'y' },
 ];
 const SHOP_PROMPT_SIZE = 77; // hotbar image pixels, covers the digit
 
