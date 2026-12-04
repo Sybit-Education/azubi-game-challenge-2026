@@ -164,14 +164,15 @@ export default class GameScene extends Phaser.Scene {
       'assets/images/entities/player-skins/player-states/winter-car-P2-brakelights.png',
     );
 
-    this.load.image('hotbar', 'assets/images/race-track-assets/hotbar.png');
-    this.load.image('hotbarMultiplayer', 'assets/images/race-track-assets/hotbarMultiplayer.png');
-    this.load.image('hotbar-coin', 'assets/images/race-track-assets/hotbar-coin.png');
     preloadButtonPrompts(this);
     this.load.image('shield', 'assets/images/hud-icons/shield.png');
     this.load.image('shrink', 'assets/images/hud-icons/shrink.png');
     this.load.image('grow', 'assets/images/hud-icons/grow.png');
-    this.load.image('stats-background', 'assets/images/hud-icons/stats-background.png');
+    this.load.image('stats-border', 'assets/images/hud-icons/stats-border.png');
+    this.load.image('itemshop-ui-border', 'assets/images/hud-icons/itemshop-ui-border.png');
+    this.load.image('itemshop-ui-border1', 'assets/images/hud-icons/itemshop-ui-border1.png');
+    this.load.image('speed-ui-border', 'assets/images/hud-icons/speed-ui-border.png');
+    this.load.image('speed-ui-border1', 'assets/images/hud-icons/speed-ui-border1.png');
     this.load.image('magnet', 'assets/images/hud-icons/magnet.png');
     this.load.image('speedometer', 'assets/images/hud-icons/speedometer.png');
     this.load.image('speedometer-pointer', 'assets/images/hud-icons/speedometer-pointer.png');
@@ -264,62 +265,48 @@ export default class GameScene extends Phaser.Scene {
     this.hotbar = this.add
       .image(
         this.hud.statsBackground.x * scaleFactor,
-        this.hud.statsBackground.displayHeight + 30 * scaleFactor,
-        this.isMultiplayer ? 'hotbarMultiplayer' : 'hotbar',
+        this.hud.statsBackground.displayHeight,
+        'itemshop-ui-border',
       )
       .setOrigin(0, 0)
       .setDepth(1000)
       .setScrollFactor(0)
-      .setScale(0.5 * scaleFactor);
+      .setScale(0.25 * scaleFactor);
 
     // A / B / Y icons over the slot numbers while a gamepad is in use (updateShopPrompts)
     this.shopPromptsP1 = addShopPrompts(this, this.hotbar);
 
-    this.hotbarCoin = this.add
-      .image(this.hotbar.displayWidth * 1.1, this.hotbar.y * 1.1, 'hotbar-coin')
-      .setScale(0.7 * scaleFactor)
-      .setOrigin(0, 0)
-      .setDepth(1000)
-      .setScrollFactor(0);
-
     this.coinText1 = this.add
-      .text(this.hotbarCoin.x * 1.33, this.hotbarCoin.y, this.ItemManager.coinBudgetPlayer1, {
-        fontSize: `${50 * scaleFactor}px`,
-        color: '#ffffff',
-        fontFamily: 'Silkscreen',
-        stroke: '#000000',
-        strokeThickness: 2,
-      })
-      .setOrigin(0, 0)
+      .text(
+        this.hotbar.x + this.hotbar.displayWidth * 0.82,
+        this.hotbar.y + this.hotbar.displayHeight / 2,
+        this.ItemManager.coinBudgetPlayer1,
+        {
+          fontSize: `${50 * scaleFactor}px`,
+          color: '#ffffff',
+          fontFamily: 'Silkscreen',
+          stroke: '#000000',
+          strokeThickness: 2,
+        },
+      )
+      .setOrigin(0.5)
       .setDepth(1000)
       .setScrollFactor(0);
 
     if (this.isMultiplayer) {
       this.hotbar2 = this.add
-        .image(this.scale.width - this.hotbar.displayWidth, this.hotbar.y, 'hotbarMultiplayer')
+        .image(this.scale.width - this.hotbar.displayWidth, this.hotbar.y, 'itemshop-ui-border')
         .setOrigin(0, 0)
         .setDepth(1000)
         .setScrollFactor(0)
-        .setScale(0.5 * scaleFactor);
+        .setScale(0.25 * scaleFactor);
       this.shopPromptsP2 = addShopPrompts(this, this.hotbar2);
-
-      // Coin Icon Player 2
-      this.hotbarCoin2 = this.add
-        .image(
-          this.scale.width - this.hotbar2.displayWidth * 1.2 - this.hotbarCoin.displayWidth,
-          this.hotbar.y * 1.1,
-          'hotbar-coin',
-        )
-        .setScale(0.7 * scaleFactor)
-        .setOrigin(0, 0)
-        .setDepth(1000)
-        .setScrollFactor(0);
 
       // Coin Number Player 2
       this.coinText2 = this.add
         .text(
-          this.hotbarCoin2.x + this.hotbarCoin2.displayWidth,
-          this.hotbarCoin2.y,
+          this.hotbar2.x + this.hotbar2.displayWidth * 0.82,
+          this.hotbar2.y + this.hotbar2.displayHeight / 2,
           this.ItemManager.coinBudgetPlayer2,
           {
             fontSize: `${50 * scaleFactor}px`,
@@ -329,7 +316,7 @@ export default class GameScene extends Phaser.Scene {
             strokeThickness: 2,
           },
         )
-        .setOrigin(0, 0)
+        .setOrigin(0.5)
         .setDepth(1000)
         .setScrollFactor(0);
     }
