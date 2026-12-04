@@ -6,6 +6,7 @@ import {
   preloadMenuSounds,
   preloadTypingSounds,
 } from '../../audio/sounds.js';
+import { preloadGameplayImages, preloadGameplayMusic } from './GameSceneAssets.js';
 
 export default class LoadingScene extends Phaser.Scene {
   constructor() {
@@ -16,13 +17,9 @@ export default class LoadingScene extends Phaser.Scene {
     this.isMultiplayer = data?.isMultiplayer ?? false;
   }
 
+  // Only the pictures of the loading screen itself. Everything for the race is loaded in
+  // create() (see loadRaceAssets), so the loading screen is already visible meanwhile.
   preload() {
-    // Preload audio early to avoid first-play decode stutter and timing jitter later.
-    preloadMenuSounds(this);
-    preloadGameplaySounds(this);
-    preloadTypingSounds(this);
-    preloadCountdownSounds(this);
-
     this.load.image(
       'homepage-hintergrund',
       'assets/images/homepage/default-homepage/background.png',
@@ -49,6 +46,42 @@ export default class LoadingScene extends Phaser.Scene {
     this.InputManager = new InputManager(this);
     this.InputManager.create();
 
+    this.createScreen();
+
+    this.scale.on('resize', this.resize, this);
+    this.resize({
+      width: this.scale.width,
+      height: this.scale.height,
+    });
+
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.resize, this);
+    });
+
+    const barWidth = this.scale.width / 2.5;
+
+    this.loadRaceAssets();
+
+    this.tweens.add({
+      targets: this.fillBar,
+      width: barWidth,
+      duration: 3000,
+      onComplete: () => {
+        this.startRace();
+      },
+    });
+
+    this.input.keyboard.on('keydown-SPACE', () => {
+      this.startRace();
+    });
+
+    // Note: We intentionally do not "prewarm" (play/stop) sounds here, because audio can be
+    // locked until the first user gesture. Preloading ensures assets are fetched; playback
+    // will be available after unlock via user interaction in the menu/game.
+  }
+
+  // Everything the loading screen shows. resize() puts it in its final place.
+  createScreen() {
     this.cameras.main.setBackgroundColor('#6f3198');
 
     const centerX = this.cameras.main.centerX;
@@ -84,39 +117,41 @@ export default class LoadingScene extends Phaser.Scene {
     const randomComment = funnyComments[Math.floor(Math.random() * funnyComments.length)];
 
     this.randomComment = this.add.image(centerX, centerY, randomComment).setOrigin(0.5);
+  }
 
-    this.scale.on('resize', this.resize, this);
-    this.resize({
-      width: this.scale.width,
-      height: this.scale.height,
+  // Loads the sounds, the music and the pictures of the race while the loading screen is
+  // shown. Before, the pictures and the music were only loaded when the race started,
+  // which gave a pause right after the countdown.
+  loadRaceAssets() {
+    this.raceAssetsLoaded = false;
+    this.startRequested = false;
+
+    // Preload audio early to avoid first-play decode stutter and timing jitter later.
+    preloadMenuSounds(this);
+    preloadGameplaySounds(this);
+    preloadTypingSounds(this);
+    preloadCountdownSounds(this);
+    preloadGameplayMusic(this);
+    preloadGameplayImages(this);
+
+    this.load.once('complete', () => {
+      this.raceAssetsLoaded = true;
+      if (this.startRequested) this.startRace();
     });
+    this.load.start();
+  }
 
-    this.events.once('shutdown', () => {
-      this.scale.off('resize', this.resize, this);
+  // Goes on to the starting grid. If the race is not loaded completely yet (slow internet),
+  // it waits and goes on as soon as the loading is done.
+  startRace() {
+    if (!this.raceAssetsLoaded) {
+      this.startRequested = true;
+      return;
+    }
+
+    this.scene.start('StartScene', {
+      isMultiplayer: this.isMultiplayer,
     });
-
-    const barWidth = this.scale.width / 2.5;
-
-    this.tweens.add({
-      targets: this.fillBar,
-      width: barWidth,
-      duration: 3000,
-      onComplete: () => {
-        this.scene.start('StartScene', {
-          isMultiplayer: this.isMultiplayer,
-        });
-      },
-    });
-
-    this.input.keyboard.on('keydown-SPACE', () => {
-      this.scene.start('StartScene', {
-        isMultiplayer: this.isMultiplayer,
-      });
-    });
-
-    // Note: We intentionally do not "prewarm" (play/stop) sounds here, because audio can be
-    // locked until the first user gesture. Preloading ensures assets are fetched; playback
-    // will be available after unlock via user interaction in the menu/game.
   }
 
   resize(gameSize) {
@@ -165,9 +200,7 @@ export default class LoadingScene extends Phaser.Scene {
 
     // Only Player 1 controls menus and skips
     if (this.InputManager.getControlsP1.button4 || this.InputManager.getControlsP1.button3) {
-      this.scene.start('StartScene', {
-        isMultiplayer: this.isMultiplayer,
-      });
+      this.startRace();
     }
   }
 }

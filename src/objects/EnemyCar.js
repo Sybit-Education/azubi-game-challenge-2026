@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 
 import Obstacle from './Obstacle.js';
+import { ENEMY_CAR_BASE_SPEED } from '../settings/roadConstants.js';
 
 export default class EnemyCar extends Obstacle {
   constructor(scene, x, y, lane) {
@@ -8,20 +9,8 @@ export default class EnemyCar extends Obstacle {
     const texture = `enemy-car${randomInt}`;
 
     super(scene, x, y, texture, lane);
-  }
 
-  move(time, delta) {
-    this.speed = Math.min(1600, 400 + time * 0.005);
-
-    const heightFactor = this.gameScene.scale.height / 1200; // speeds are tuned for 1200px height
-    this.y += (this.speed * heightFactor * delta) / 1000;
-
-    const buffer = 100;
-
-    const bottomLimit = this.gameScene.scale.height + this.displayHeight / 2 + buffer;
-
-    if (this.y >= bottomLimit) {
-      this.destroy();
-    }
+    // RoadObject.move uses this, so enemy cars come closer more slowly than the road.
+    this.baseSpeed = ENEMY_CAR_BASE_SPEED;
   }
 }

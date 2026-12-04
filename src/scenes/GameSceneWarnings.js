@@ -4,7 +4,7 @@ import EnemyCar from '../objects/EnemyCar.js';
 import Ice from '../objects/Ice.js';
 import Oil from '../objects/Oil.js';
 import RandomObstacle from '../objects/RandomObstacle.js';
-import { LANE_COUNT } from '../accessibility/dangerAdvice.js';
+import { LANE_COUNT, getHeightFactor } from '../settings/roadConstants.js';
 import { ICE_WARNING_SECONDS } from '../accessibility/warningTiming.js';
 
 // Cars and obstacles that end the race when player 1 touches them.
@@ -21,11 +21,13 @@ function getObstaclesAhead(scene, car, lane) {
   );
 }
 
-function getTimeUntilObstacle(scene, car, obstacle) {
+// Seconds until `obstacle` reaches the car. The result is not a finite number when it
+// never does (the car is as fast as the obstacle, or the speed is not known yet).
+export function getTimeUntilObstacle(scene, car, obstacle) {
   if (!Number.isFinite(obstacle.speed)) return Infinity;
 
   const distance = car.body.top - obstacle.body.bottom;
-  const heightFactor = scene.scale.height / 1200;
+  const heightFactor = getHeightFactor(scene);
   const obstacleSpeed = obstacle.speed * heightFactor;
   const closingSpeed = obstacleSpeed - car.body.velocity.y;
 
@@ -54,7 +56,7 @@ export function getLaneBlocks(scene, car) {
   const blocks = [];
   for (let lane = 0; lane < LANE_COUNT; lane++) blocks.push([]);
 
-  const heightFactor = scene.scale.height / 1200;
+  const heightFactor = getHeightFactor(scene);
   // Braking only lasts until the car is at the bottom of the screen. Counting on it would
   // make everything look further away than it is, so only accelerating is included.
   const carSpeed = Math.min(car.body.velocity.y, 0);

@@ -27,6 +27,15 @@ const COLORS = {
   disabledText: '#8e8993',
 };
 
+// Characters shown in the grid, each nested array is one row
+const CHARACTER_GRID = [
+  ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
+  ['J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R'],
+  ['S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '0'],
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
+  ['DELETE', 'ENTER'],
+];
+
 export default class NameInputScene extends Phaser.Scene {
   // Constructor
   constructor() {
@@ -60,26 +69,13 @@ export default class NameInputScene extends Phaser.Scene {
   }
 
   // Create
-  async create() {
-    // Create InputManager instance and initialize it
-    this.InputManager = new InputManager(this);
-    this.InputManager.create();
-    this.previousNavigation = [0, 1].map(() => ({
-      left: false,
-      right: false,
-      up: false,
-      down: false,
-    }));
+  create() {
+    this.createInput();
 
     // Setup typing sound manager
     this.typingSound = new TypingSoundPlayer(this);
 
-    // Resets values
-    this.playerNames = [this.initialSearchQuery];
-    this.activePlayer = 0;
-    this.selectedRow = 0;
-    this.selectedColumn = 0;
-    this.maxNameLength = this.isLeaderboardSearch ? 45 : 20;
+    this.resetNameState();
 
     // Calculates scale
     this.scaleFactor = this.scale.height / 1080;
@@ -87,14 +83,7 @@ export default class NameInputScene extends Phaser.Scene {
     // Setup parallax background
     this.createParallaxBackground();
 
-    // Characters shown in the grid, each nested array is one row
-    this.characterGrid = [
-      ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
-      ['J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R'],
-      ['S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '0'],
-      ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
-      ['DELETE', 'ENTER'],
-    ];
+    this.characterGrid = CHARACTER_GRID;
 
     // Setup
     this.createPrompt();
@@ -104,8 +93,34 @@ export default class NameInputScene extends Phaser.Scene {
     // Update display grid
     this.updateSelection();
 
-    const returnButtonX = 200 * this.scaleFactor;
-    const returnButtonY = 50 * this.scaleFactor;
+    this.createNameField();
+    this.createReturnButton();
+    this.createButtonPrompts();
+  }
+
+  // Create InputManager instance and initialize it
+  createInput() {
+    this.InputManager = new InputManager(this);
+    this.InputManager.create();
+    this.previousNavigation = [0, 1].map(() => ({
+      left: false,
+      right: false,
+      up: false,
+      down: false,
+    }));
+  }
+
+  // Resets values
+  resetNameState() {
+    this.playerNames = [this.initialSearchQuery];
+    this.activePlayer = 0;
+    this.selectedRow = 0;
+    this.selectedColumn = 0;
+    this.maxNameLength = this.isLeaderboardSearch ? 45 : 20;
+  }
+
+  // The box that shows the label (for example "USERNAME: ") and the name typed so far
+  createNameField() {
     const nameY = this.scale.height / 2.8;
     const labelX = this.scale.width / 2 - 334 * this.scaleFactor;
     this.nameFieldWidth = 700 * this.scaleFactor;
@@ -141,15 +156,15 @@ export default class NameInputScene extends Phaser.Scene {
 
     // Update input
     this.updateNamePrompt();
+  }
 
+  createReturnButton() {
     this.returnButton = this.add
-      .image(returnButtonX, returnButtonY, 'return-button')
+      .image(200 * this.scaleFactor, 50 * this.scaleFactor, 'return-button')
       .setInteractive({ useHandCursor: true })
       .setScale(0.1 * this.scaleFactor)
       .setOrigin(0.5)
       .on('pointerdown', this.backToHomeFunction, this);
-
-    this.createButtonPrompts();
   }
 
   // Joy-Con button icons: Y next to "back to menu", B next to DELETE, A next to ENTER.
@@ -226,21 +241,27 @@ export default class NameInputScene extends Phaser.Scene {
       .setOrigin(0.5);
   }
 
+  // Sizes and start position of the character grid
+  getGridMetrics() {
+    const cellWidth = 78 * this.scaleFactor;
+
+    return {
+      cellWidth,
+      cellHeight: 70 * this.scaleFactor,
+      keyWidth: 64 * this.scaleFactor,
+      startY: this.scale.height * 0.48,
+      gridStartX: (this.scale.width - 8 * cellWidth) / 2,
+    };
+  }
+
   // Creates char grid
   createCharacterGrid() {
-    const cellWidth = 78 * this.scaleFactor;
-    const cellHeight = 70 * this.scaleFactor;
-    const keyWidth = 64 * this.scaleFactor;
-    const actionButtonWidth = 144 * this.scaleFactor;
-    const startY = this.scale.height * 0.48;
-    const gridStartX = (this.scale.width - 8 * cellWidth) / 2;
-    const gridLeft = gridStartX - keyWidth / 2;
-    const gridRight = gridStartX + 8 * cellWidth + keyWidth / 2;
+    const { cellWidth, cellHeight, startY } = this.getGridMetrics();
 
     this.characterTexts = [];
     this.characterCells = [];
 
-    // Creates container for charataer
+    // Creates container for the characters
     this.add
       .rectangle(
         this.scale.width / 2,
@@ -255,65 +276,13 @@ export default class NameInputScene extends Phaser.Scene {
 
     // For each character
     this.characterGrid.forEach((row, rowIndex) => {
-      const isLastRow = rowIndex === this.characterGrid.length - 1;
       const rowCells = [];
-      const rowTexts = row.map((character, columnIndex) => {
-        const isActionRow = isLastRow;
-        let x;
-        let y;
-        let cellWidthInPixels;
-        let cellHeightInPixels;
+      const rowTexts = [];
 
-        if (isActionRow) {
-          cellWidthInPixels = actionButtonWidth;
-          if (columnIndex === 0) {
-            x = gridLeft + cellWidthInPixels / 2;
-          } else {
-            x = gridRight - cellWidthInPixels / 2;
-          }
-          y = startY + 4 * cellHeight + 10 * this.scaleFactor;
-          cellHeightInPixels = 56 * this.scaleFactor;
-        } else {
-          x = gridStartX + columnIndex * cellWidth;
-          y = startY + rowIndex * cellHeight;
-          cellWidthInPixels = keyWidth;
-          cellHeightInPixels = 60 * this.scaleFactor;
-        }
-
-        // Adds cell
-        const cell = this.add
-          .rectangle(x, y, cellWidthInPixels, cellHeightInPixels, COLORS.keyFill)
-          .setStrokeStyle(2 * this.scaleFactor, COLORS.border)
-          .setDepth(0)
-          .setInteractive({ useHandCursor: true });
-
-        // On hover
-        cell.on('pointerover', () => {
-          this.setSelection(rowIndex, columnIndex, true);
-        });
-
-        // On click
-        cell.on('pointerdown', (pointer) => {
-          if (!pointer.leftButtonDown()) return;
-
-          this.selectedRow = rowIndex;
-          this.selectedColumn = columnIndex;
-          this.updateSelection();
-          this.selectCharacter();
-        });
-
-        // Adds to list
-        rowCells.push(cell);
-
-        // Adds text to button
-        return this.add
-          .text(x, y, character, {
-            fontFamily: 'Silkscreen',
-            fontSize: `${(isActionRow ? 32 : 40) * this.scaleFactor}px`,
-            color: COLORS.mainText,
-          })
-          .setOrigin(0.5)
-          .setDepth(1);
+      row.forEach((character, columnIndex) => {
+        const box = this.getKeyBox(rowIndex, columnIndex);
+        rowCells.push(this.createKeyCell(box, rowIndex, columnIndex));
+        rowTexts.push(this.createKeyText(box, character));
       });
 
       // Adds to list
@@ -322,7 +291,75 @@ export default class NameInputScene extends Phaser.Scene {
     });
   }
 
-  // Creates keyboard listeer
+  // Position, size and font size of one key.
+  // The last row is the action row: it holds the two wide buttons DELETE and ENTER.
+  getKeyBox(rowIndex, columnIndex) {
+    const { cellWidth, cellHeight, keyWidth, startY, gridStartX } = this.getGridMetrics();
+    const isActionRow = rowIndex === this.characterGrid.length - 1;
+
+    if (!isActionRow) {
+      return {
+        x: gridStartX + columnIndex * cellWidth,
+        y: startY + rowIndex * cellHeight,
+        width: keyWidth,
+        height: 60 * this.scaleFactor,
+        fontSize: 40 * this.scaleFactor,
+      };
+    }
+
+    const actionButtonWidth = 144 * this.scaleFactor;
+    const gridLeft = gridStartX - keyWidth / 2;
+    const gridRight = gridStartX + 8 * cellWidth + keyWidth / 2;
+
+    return {
+      // DELETE sits at the left edge of the grid, ENTER at the right edge
+      x: columnIndex === 0 ? gridLeft + actionButtonWidth / 2 : gridRight - actionButtonWidth / 2,
+      y: startY + 4 * cellHeight + 10 * this.scaleFactor,
+      width: actionButtonWidth,
+      height: 56 * this.scaleFactor,
+      fontSize: 32 * this.scaleFactor,
+    };
+  }
+
+  // The clickable rectangle of one key
+  createKeyCell(box, rowIndex, columnIndex) {
+    const cell = this.add
+      .rectangle(box.x, box.y, box.width, box.height, COLORS.keyFill)
+      .setStrokeStyle(2 * this.scaleFactor, COLORS.border)
+      .setDepth(0)
+      .setInteractive({ useHandCursor: true });
+
+    // On hover
+    cell.on('pointerover', () => {
+      this.setSelection(rowIndex, columnIndex, true);
+    });
+
+    // On click
+    cell.on('pointerdown', (pointer) => {
+      if (!pointer.leftButtonDown()) return;
+
+      this.selectedRow = rowIndex;
+      this.selectedColumn = columnIndex;
+      this.updateSelection();
+      this.selectCharacter();
+    });
+
+    return cell;
+  }
+
+  // The letter (or word) on one key
+  createKeyText(box, character) {
+    return this.add
+      .text(box.x, box.y, character, {
+        fontFamily: 'Silkscreen',
+        fontSize: `${box.fontSize}px`,
+        color: COLORS.mainText,
+      })
+      .setOrigin(0.5)
+      .setDepth(1);
+  }
+
+  // Creates keyboard listener
   createKeyboardInput() {
     let selectedAll = false;
 
@@ -364,7 +401,7 @@ export default class NameInputScene extends Phaser.Scene {
         return;
       }
 
-      // Usaual char
+      // Usual char
       if (/^[a-zA-Z0-9]$/.test(event.key)) {
         const character = event.key.toUpperCase();
 
@@ -395,7 +432,7 @@ export default class NameInputScene extends Phaser.Scene {
     });
   }
 
-  // Moes selection to char
+  // Moves selection to char
   moveSelectionToCharacter(character) {
     const rowIndex = this.characterGrid.findIndex((row) => row.includes(character));
 
@@ -457,7 +494,7 @@ export default class NameInputScene extends Phaser.Scene {
     this.playerNames[this.activePlayer] = currentName;
     this.keyboardRumble('enter');
 
-    // Propmpty player 2
+    // Prompt player 2
     if (this.isMultiplayer && this.activePlayer === 0) {
       this.activePlayer = 1;
       this.keyboardRumble('yourTurn');
@@ -521,7 +558,7 @@ export default class NameInputScene extends Phaser.Scene {
     this.updateNamePrompt();
   }
 
-  // Appens char
+  // Appends char
   appendCharacter(character) {
     const currentName = this.playerNames[this.activePlayer] || '';
 
@@ -568,7 +605,7 @@ export default class NameInputScene extends Phaser.Scene {
         this.labelText.y,
       );
 
-    // Caclulates avaible space
+    // Calculates available space
     const availableNameWidth = this.nameFieldWidth - this.labelText.width - 40 * this.scaleFactor;
 
     // Shrinks font when size is not enough
@@ -580,7 +617,7 @@ export default class NameInputScene extends Phaser.Scene {
     this.updateSelection();
   }
 
-  // Updates chatar cells display
+  // Updates character cells display
   updateSelection() {
     const hasName = (this.playerNames[this.activePlayer] || '').trim().length > 0;
     this.characterTexts.forEach((row, rowIndex) => {
@@ -590,20 +627,12 @@ export default class NameInputScene extends Phaser.Scene {
         // Checks if this is enter button and is disabled
         const isDisabledEnter =
           textObject.text === 'ENTER' && !hasName && !this.isLeaderboardSearch;
+        const isHighlighted = isSelected && !isDisabledEnter;
+        const colors = this.getKeyColors(isSelected, isDisabledEnter);
 
-        // Sets color
-        textObject.setColor(
-          isDisabledEnter
-            ? COLORS.disabledText
-            : isSelected
-              ? COLORS.selectedText
-              : COLORS.mainText,
-        );
+        textObject.setColor(colors.text);
+        textObject.setScale(isHighlighted ? 1.2 : 1);
 
-        // Set scale
-        textObject.setScale(isSelected && !isDisabledEnter ? 1.2 : 1);
-
-        // Gets scall
         const cell = this.characterCells[rowIndex][columnIndex];
 
         // Changes cursor
@@ -611,16 +640,27 @@ export default class NameInputScene extends Phaser.Scene {
 
         // Applies styles
         cell
-          .setFillStyle(
-            isDisabledEnter ? COLORS.disabledFill : isSelected ? COLORS.selected : COLORS.keyFill,
-          )
-          .setStrokeStyle(
-            2 * this.scaleFactor,
-            isDisabledEnter ? COLORS.disabledFill : isSelected ? COLORS.selected : COLORS.border,
-          )
-          .setScale(isSelected && !isDisabledEnter ? 1.08 : 1);
+          .setFillStyle(colors.fill)
+          .setStrokeStyle(2 * this.scaleFactor, colors.border)
+          .setScale(isHighlighted ? 1.08 : 1);
       });
     });
+  }
+
+  getKeyColors(isSelected, isDisabledEnter) {
+    if (isDisabledEnter) {
+      return {
+        text: COLORS.disabledText,
+        fill: COLORS.disabledFill,
+        border: COLORS.disabledFill,
+      };
+    }
+
+    if (isSelected) {
+      return { text: COLORS.selectedText, fill: COLORS.selected, border: COLORS.selected };
+    }
+
+    return { text: COLORS.mainText, fill: COLORS.keyFill, border: COLORS.border };
   }
 
   // Moves input
@@ -657,16 +697,7 @@ export default class NameInputScene extends Phaser.Scene {
     const playerControls = [this.InputManager.getControlsP1, this.InputManager.getControlsP2];
     const controls = playerControls[this.activePlayer] ?? menuControls;
 
-    // Show Joy-Con button icons only while a Joy-Con was used last; they press in
-    // while held (Y = Player 1's back, B / A = the typing player's delete / enter)
-    if (this.buttonPrompts) {
-      const showPrompts = Boolean(this.InputManager.showJoyConPrompts);
-      const [backPrompt, deletePrompt, enterPrompt] = this.buttonPrompts;
-      updateButtonPromptPressed(backPrompt, menuControls);
-      updateButtonPromptPressed(deletePrompt, controls);
-      updateButtonPromptPressed(enterPrompt, controls);
-      this.buttonPrompts.forEach((prompt) => prompt.setVisible(showPrompts));
-    }
+    this.updateButtonPrompts(menuControls, controls);
 
     // Back
     if (menuControls.button4) {
@@ -674,8 +705,34 @@ export default class NameInputScene extends Phaser.Scene {
       return;
     }
 
-    // Gamepad directions for both players (the keyboard is handled separately), so a
-    // stick held while the other player was typing does not fire on the turn change
+    const justPressed = this.readNewDirections(playerControls);
+
+    // Parallax follows the selected key like it follows the mouse
+    if (this.InputManager.usingGamepad) {
+      this.parallax?.focusOn(this.characterTexts[this.selectedRow]?.[this.selectedColumn]);
+    }
+
+    this.moveWithController(justPressed);
+    this.handleControllerButtons(controls);
+  }
+
+  // Show Joy-Con button icons only while a Joy-Con was used last; they press in
+  // while held (Y = Player 1's back, B / A = the typing player's delete / enter)
+  updateButtonPrompts(menuControls, controls) {
+    if (!this.buttonPrompts) return;
+
+    const showPrompts = Boolean(this.InputManager.showJoyConPrompts);
+    const [backPrompt, deletePrompt, enterPrompt] = this.buttonPrompts;
+    updateButtonPromptPressed(backPrompt, menuControls);
+    updateButtonPromptPressed(deletePrompt, controls);
+    updateButtonPromptPressed(enterPrompt, controls);
+    this.buttonPrompts.forEach((prompt) => prompt.setVisible(showPrompts));
+  }
+
+  // The directions the typing player pushed just now (not held since the last frame).
+  // Gamepad directions are remembered for both players (the keyboard is handled separately),
+  // so a stick held while the other player was typing does not fire on the turn change
+  readNewDirections(playerControls) {
     const navigation = playerControls.map((playerControl) => ({
       left: playerControl.padLeft,
       right: playerControl.padRight,
@@ -685,7 +742,7 @@ export default class NameInputScene extends Phaser.Scene {
     const directions = navigation[this.activePlayer];
     const previous = this.previousNavigation[this.activePlayer];
 
-    // Gets directions that werent pressed last frame
+    // Gets directions that weren't pressed last frame
     const justPressed = {
       left: directions.left && !previous.left,
       right: directions.right && !previous.right,
@@ -696,12 +753,11 @@ export default class NameInputScene extends Phaser.Scene {
     // Sets last navigation with current
     this.previousNavigation = navigation;
 
-    // Parallax follows the selected key like it follows the mouse
-    if (this.InputManager.usingGamepad) {
-      this.parallax?.focusOn(this.characterTexts[this.selectedRow]?.[this.selectedColumn]);
-    }
+    return justPressed;
+  }
 
-    // Moves cursor
+  // Moves cursor
+  moveWithController(justPressed) {
     if (justPressed.left) {
       this.moveSelection(-1, 0);
     } else if (justPressed.right) {
@@ -711,9 +767,11 @@ export default class NameInputScene extends Phaser.Scene {
     } else if (justPressed.down) {
       this.moveSelection(0, 1);
     }
+  }
 
-    // Select char
+  handleControllerButtons(controls) {
     if (controls.button3 && !this.InputManager.keys.select.isDown) {
+      // X selects the character under the cursor
       this.selectCharacter();
     } else if (controls.button2) {
       // B deletes the last character (only the typing player's controller)

@@ -158,16 +158,6 @@ export function createSessionToken() {
 }
 
 /**
- * Returns (or creates) the session token for this browser tab.
- * Identical to `createSessionToken()` – exposed as a separate function so
- * callers that only *read* the token are semantically distinct from those that
- * create it.
- */
-export function getSessionToken() {
-  return createSessionToken();
-}
-
-/**
  * Returns a new entry object with a freshly computed `sig` field.
  * `entry` must include `name`, `distance`, `score`, and `token` (session token).
  */
@@ -276,35 +266,48 @@ export async function loadLeaderboard() {
   return _readLeaderboard(board);
 }
 
+// Turns whatever is stored for one entry into a clean entry object.
+// Very old leaderboards stored only the distance, as a number or as text.
+function _normalizeEntry(rawEntry) {
+  if (typeof rawEntry === 'string' || typeof rawEntry === 'number') {
+    return { name: 'Unbekannt', distance: Number(rawEntry), score: 0, token: '', sig: '' };
+  }
+
+  let name = 'Unbekannt';
+  if (typeof rawEntry?.name === 'string') {
+    name = rawEntry.name.trim() || 'Unbekannt';
+  }
+
+  return {
+    name,
+    distance: rawEntry?.distance == null ? NaN : Number(rawEntry.distance),
+    score: Number(rawEntry?.score ?? 0),
+    token: String(rawEntry?.token ?? ''),
+    ...(rawEntry?.blind !== undefined ? { blind: rawEntry.blind } : {}),
+    sig: rawEntry?.sig,
+  };
+}
+
+// The longer distance is the better result; with the same distance the higher score wins.
+function _isBetterResult(entry, previousBest) {
+  return (
+    entry.distance > previousBest.distance ||
+    (entry.distance === previousBest.distance && entry.score > previousBest.score)
+  );
+}
+
 async function _readLeaderboard(board) {
   const isTampered = !(await verifyLeaderboard(board)).valid;
   if (!Array.isArray(board?.entries)) return { entries: [], isTampered: true };
 
   const bestByPlayer = new Map();
   for (const rawEntry of board.entries) {
-    const entry =
-      typeof rawEntry === 'string' || typeof rawEntry === 'number'
-        ? { name: 'Unbekannt', distance: Number(rawEntry), score: 0, token: '', sig: '' }
-        : {
-            name:
-              typeof rawEntry?.name === 'string'
-                ? rawEntry.name.trim() || 'Unbekannt'
-                : 'Unbekannt',
-            distance: rawEntry?.distance == null ? NaN : Number(rawEntry.distance),
-            score: Number(rawEntry?.score ?? 0),
-            token: String(rawEntry?.token ?? ''),
-            ...(rawEntry?.blind !== undefined ? { blind: rawEntry.blind } : {}),
-            sig: rawEntry?.sig,
-          };
+    const entry = _normalizeEntry(rawEntry);
     entry.isTampered = !(await verifyEntry(entry)).valid;
     if (!Number.isFinite(entry.distance) || entry.distance < 0) continue;
     const playerKey = entry.name.toLowerCase();
     const previousBest = bestByPlayer.get(playerKey);
-    if (
-      !previousBest ||
-      entry.distance > previousBest.distance ||
-      (entry.distance === previousBest.distance && entry.score > previousBest.score)
-    ) {
+    if (!previousBest || _isBetterResult(entry, previousBest)) {
       bestByPlayer.set(playerKey, entry);
     }
   }

@@ -1,5 +1,6 @@
 import Item from '../objects/Item.js';
 import { getPickupWarningSeconds } from './warningTiming.js';
+import { getTimeUntilObstacle } from '../scenes/GameSceneWarnings.js';
 
 export default class ItemAnnouncements {
   constructor(scene) {
@@ -25,19 +26,9 @@ export default class ItemAnnouncements {
     return this.scene.roadObjects.filter((object) => this.isBoxAhead(object));
   }
 
+  // Seconds until the box reaches the car. Not a finite number if it never does.
   getTimeUntilBox(box) {
-    const car = this.scene.car;
-    const distance = car.body.top - box.body.bottom;
-
-    const heightFactor = this.scene.scale.height / 1200;
-    const boxSpeed = box.speed * heightFactor;
-    const closingSpeed = boxSpeed - car.body.velocity.y;
-
-    if (!Number.isFinite(closingSpeed) || closingSpeed <= 0) {
-      return Infinity;
-    }
-
-    return Math.max(0, distance) / closingSpeed;
+    return getTimeUntilObstacle(this.scene, this.scene.car, box);
   }
 
   getNextMysteryBox() {

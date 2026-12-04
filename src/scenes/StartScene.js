@@ -7,11 +7,12 @@ import { safePlay } from '../../audio/safePlay.js';
 import { positionAccessibleControls } from '../accessibility/positionControls.js';
 
 import Car from '../objects/Car.js';
-import Track from '../objects/Track.js';
-import Border from '../objects/Wall.js';
 import StartingBanner from '../objects/StartingBanner.js';
 import StartingLine from '../objects/StartingLine.js';
-import Nametag from '../objects/Nametag.js';
+import { createNametags, createRoad, createRoadWalls } from './roadSetup.js';
+
+const COUNTDOWN_STEP_MS = 900; // time between "3", "2", "1" and "Go"
+const COUNTDOWN_VOLUME = 0.8;
 
 /** Displays the starting grid and coordinates the countdown before gameplay. */
 export default class StartScene extends Phaser.Scene {
@@ -89,6 +90,25 @@ export default class StartScene extends Phaser.Scene {
     this.secondCar = null;
     this.number = null;
 
+    this.createSkipButton();
+    this.createPlayer();
+    createRoad(this);
+    createNametags(this);
+    createRoadWalls(this);
+    this.setBackground(
+      this.registry.get('gameMode') === 'christmas' ? 'background-winter' : 'background',
+    );
+    this.spawnStartingBanner();
+    this.countdown();
+  }
+
+  /**
+   * Creates the "Skip Intro!" text and connects it and its hidden HTML button
+   * (keyboard and screen reader) to goToGame.
+   *
+   * @returns {void}
+   */
+  createSkipButton() {
     const startUi = document.getElementById('start-ui');
     const skipIntroBtn = document.getElementById('skip-intro');
     startUi.hidden = false;
@@ -122,15 +142,6 @@ export default class StartScene extends Phaser.Scene {
     positionAccessibleControls(this, [[skipIntroBtn, skipButton]]);
 
     skipButton.on('pointerdown', skipIntro);
-    this.createPlayer();
-    this.createTrack();
-    this.createNametags();
-    this.createWalls();
-    this.setBackground(
-      this.registry.get('gameMode') === 'christmas' ? 'background-winter' : 'background',
-    );
-    this.spawnStartingBanner();
-    this.countdown();
   }
 
   /**
@@ -155,25 +166,19 @@ export default class StartScene extends Phaser.Scene {
    * @returns {void}
    */
   playCountdown() {
-    safePlay(this, 'countdown-3', { volume: 0.8 });
-    this.showNumber('start-count-3');
-    this.rumbleCountdown(3);
+    this.showCountdownStep(3, 'start-count-3');
     this.engineIdling = true; // idle vibration until Go (see update())
 
-    this.time.delayedCall(900, () => {
-      safePlay(this, 'countdown-2', { volume: 0.8 });
-      this.showNumber('start-count-2');
-      this.rumbleCountdown(2);
+    this.time.delayedCall(COUNTDOWN_STEP_MS, () => {
+      this.showCountdownStep(2, 'start-count-2');
     });
 
-    this.time.delayedCall(1800, () => {
-      safePlay(this, 'countdown-1', { volume: 0.8 });
-      this.showNumber('start-count-1');
-      this.rumbleCountdown(1);
+    this.time.delayedCall(COUNTDOWN_STEP_MS * 2, () => {
+      this.showCountdownStep(1, 'start-count-1');
     });
 
-    this.time.delayedCall(2700, () => {
-      safePlay(this, 'countdown-go', { volume: 0.8 });
+    this.time.delayedCall(COUNTDOWN_STEP_MS * 3, () => {
+      safePlay(this, 'countdown-go', { volume: COUNTDOWN_VOLUME });
       this.showNumber('start-go');
       this.engineIdling = false;
       this.rumbleCountdown('go');
@@ -186,6 +191,19 @@ export default class StartScene extends Phaser.Scene {
 
     this.time.delayedCall(4000, () => this.number.destroy());
     bindMenuFocusSounds(this, ['skip-intro']);
+  }
+
+  /**
+   * Plays the sound, shows the picture and vibrates for the countdown number 3, 2 or 1.
+   *
+   * @param {3|2|1} number - The number that is counted.
+   * @param {string} imageKey - Key of the loaded picture of that number.
+   * @returns {void}
+   */
+  showCountdownStep(number, imageKey) {
+    safePlay(this, `countdown-${number}`, { volume: COUNTDOWN_VOLUME });
+    this.showNumber(imageKey);
+    this.rumbleCountdown(number);
   }
 
   /**
@@ -206,49 +224,29 @@ export default class StartScene extends Phaser.Scene {
    * @returns {void}
    */
   createPlayer() {
+    const startY = this.scale.height / 1.2;
+
     if (this.isMultiplayer) {
-      this.car = new Car(this, this.scale.width / 2 - 90, this.scale.height / 1.2, 'car');
-      this.car.body.setSize(this.car.displayWidth * 1.25, this.car.displayHeight * 1.25);
-
-      this.secondCar = new Car(this, this.scale.width / 2 + 90, this.scale.height / 1.2, 'car2', 2);
-      this.secondCar.body.setSize(
-        this.secondCar.displayWidth * 1.25,
-        this.secondCar.displayHeight * 1.25,
-      );
+      this.car = this.createCar(this.scale.width / 2 - 90, startY, 'car', 1);
+      this.secondCar = this.createCar(this.scale.width / 2 + 90, startY, 'car2', 2);
     } else {
-      this.car = new Car(this, this.scale.width / 2, this.scale.height / 1.2, 'car');
-      this.car.body.setSize(this.car.displayWidth * 1.25, this.car.displayHeight * 1.25);
+      this.car = this.createCar(this.scale.width / 2, startY, 'car', 1);
     }
   }
 
   /**
-   * Creates the two vertically stacked road segments.
+   * Creates one car with the hitbox used on the starting grid.
    *
-   * @returns {void}
+   * @param {number} x
+   * @param {number} y
+   * @param {string} texture - Key of the car picture.
+   * @param {number} lane - Lane the car starts in.
+   * @returns {Car}
    */
-  createTrack() {
-    this.track1 = new Track(this, this.scale.width / 2, 0);
-    this.track2 = new Track(this, this.scale.width / 2, -this.scale.height);
-    const laneCount = 4;
-    const laneWidth = this.track1.displayWidth / laneCount;
-    const roadLeft = this.track1.x - this.track1.displayWidth / 2;
-
-    for (const car of [this.car, this.secondCar]) {
-      if (!car) continue;
-      car.x = roadLeft + (car.currentLane + 0.5) * laneWidth;
-    }
-  }
-
-  /**
-   * Creates Nametags (another one if player 2)
-   *
-   * @returns {void}
-   */
-  createNametags() {
-    this.nametags = [new Nametag(this, this.car, 1)];
-    if (this.secondCar) {
-      this.nametags.push(new Nametag(this, this.secondCar, 2));
-    }
+  createCar(x, y, texture, lane) {
+    const car = new Car(this, x, y, texture, lane);
+    car.body.setSize(car.displayWidth * 1.25, car.displayHeight * 1.25);
+    return car;
   }
 
   /**
@@ -274,32 +272,6 @@ export default class StartScene extends Phaser.Scene {
     const checkerboard = new StartingLine(this, this.track1.x, bannerY + 248 * bannerScale);
     checkerboard.setScale(lineScale, lineScale * 0.4); // breite, höhe
     checkerboard.setDepth(5);
-  }
-
-  /**
-   * Places matching border pairs alongside both road segments.
-   *
-   * @returns {void}
-   */
-  createWalls() {
-    const screenCenterX = this.scale.width / 2;
-    const roadHalfWidth = this.track1.displayWidth / 2;
-
-    const wall1 = new Border(this, 0, 0);
-    const wall2 = new Border(this, 0, 0);
-    const wall3 = new Border(this, 0, -this.scale.height);
-    const wall4 = new Border(this, 0, -this.scale.height);
-    const wallHalfWidth = wall1.displayWidth / 2;
-
-    wall1.x = screenCenterX - roadHalfWidth - wallHalfWidth;
-    wall2.x = screenCenterX + roadHalfWidth + wallHalfWidth;
-    wall3.x = screenCenterX - roadHalfWidth - wallHalfWidth;
-    wall4.x = screenCenterX + roadHalfWidth + wallHalfWidth;
-
-    wall2.setFlipX(true);
-    wall4.setFlipX(true);
-
-    this.walls = [wall1, wall2, wall3, wall4];
   }
 
   /**

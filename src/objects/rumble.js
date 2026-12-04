@@ -166,8 +166,20 @@ class RumbleMixer {
     return { strong, weak, validFor, continues };
   }
 
+  // Works out what every controller should do right now and sends it.
   flush(time) {
-    // Mix both players per physical controller (a merged Joy-Con pad is shared)
+    const { outputs, nextChange } = this.mixOutputs(time);
+
+    for (const [key, output] of outputs) {
+      this.sendOutput(key, output);
+    }
+
+    this.wakeUpIn(nextChange);
+  }
+
+  // Mix both players per physical controller (a merged Joy-Con pad is shared).
+  // nextChange: milliseconds until the levels change again.
+  mixOutputs(time) {
     const outputs = new Map();
     let nextChange = Infinity;
     for (const player of [1, 2]) {
@@ -193,25 +205,30 @@ class RumbleMixer {
       outputs.set(key, output);
     }
 
-    for (const [key, output] of outputs) {
-      if (output.strong === 0 && output.weak === 0) {
-        // Nothing playing, or a pause step: stop the motors once
-        if (this.running.delete(key)) stop(output.actuator);
-        continue;
-      }
-      const slack = output.continues ? FRAME_SLACK_MS : 0;
-      const duration = Math.min(MAX_EFFECT_MS, Math.max(1, Math.ceil(output.validFor + slack)));
-      output.actuator
-        .playEffect('dual-rumble', {
-          duration,
-          strongMagnitude: Math.min(1, output.strong),
-          weakMagnitude: Math.min(1, output.weak),
-        })
-        .catch(() => {}); // unsupported, disconnected or replaced by the next frame's effect
-      this.running.add(key);
-    }
+    return { outputs, nextChange };
+  }
 
-    // Wake up exactly when the next step starts (or an effect ends), between frames too
+  // Sends the mixed levels to one controller, or stops its motors.
+  sendOutput(key, output) {
+    if (output.strong === 0 && output.weak === 0) {
+      // Nothing playing, or a pause step: stop the motors once
+      if (this.running.delete(key)) stop(output.actuator);
+      return;
+    }
+    const slack = output.continues ? FRAME_SLACK_MS : 0;
+    const duration = Math.min(MAX_EFFECT_MS, Math.max(1, Math.ceil(output.validFor + slack)));
+    output.actuator
+      .playEffect('dual-rumble', {
+        duration,
+        strongMagnitude: Math.min(1, output.strong),
+        weakMagnitude: Math.min(1, output.weak),
+      })
+      .catch(() => {}); // unsupported, disconnected or replaced by the next frame's effect
+    this.running.add(key);
+  }
+
+  // Wake up exactly when the next step starts (or an effect ends), between frames too
+  wakeUpIn(nextChange) {
     clearTimeout(this.timer);
     this.timer =
       nextChange === Infinity

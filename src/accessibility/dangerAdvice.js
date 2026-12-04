@@ -4,7 +4,7 @@
 // from now: from `start` to `end` the obstacle is beside the car, so the lane is blocked.
 // The lists come from getLaneBlocks in GameSceneWarnings.js.
 
-export const LANE_COUNT = 4;
+import { LANE_COUNT } from '../settings/roadConstants.js';
 
 // A quick player presses the key this long after the clip started.
 const QUICK_PRESS_SECONDS = 0.3;

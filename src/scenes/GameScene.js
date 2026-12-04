@@ -2,14 +2,13 @@ import Phaser from 'phaser';
 
 import Car from '../objects/Car.js';
 import EnemyCar from '../objects/EnemyCar.js';
-import Track from '../objects/Track.js';
-import Border from '../objects/Wall.js';
 import HUD from '../objects/HUD.js';
-import { addShopPrompts, preloadButtonPrompts } from '../objects/buttonPrompts.js';
-import { preloadGameplaySounds, preloadSceneMusic, playSceneMusic } from '../../audio/sounds.js';
+import { addShopPrompts } from '../objects/buttonPrompts.js';
+import { preloadGameplaySounds, playSceneMusic } from '../../audio/sounds.js';
 import CarSensor, { nearestCar } from '../../audio/CarSensor.js';
 import CarPassBy from '../../audio/CarPassBy.js';
 import ItemManager from '../objects/ItemManager.js';
+import { preloadGameplayImages, preloadGameplayMusic } from './GameSceneAssets.js';
 import { updateGameScene } from './GameSceneFrame.js';
 import { createRoadObject } from './GameSceneRoadObjects.js';
 import { isHazard } from './GameSceneWarnings.js';
@@ -19,7 +18,10 @@ import ItemAnnouncements from '../accessibility/ItemAnnouncements.js';
 import DangerAnnouncements from '../accessibility/DangerAnnouncements.js';
 import GameSpeech from '../../audio/GameSpeech.js';
 import Flickereffect from '../scenes/FlickerEffect.js';
-import Nametag from '../objects/Nametag.js';
+import { LANE_COUNT } from '../settings/roadConstants.js';
+import { createNametags, createRoad, createRoadWalls } from './roadSetup.js';
+
+const HOTBAR_DEPTH = 1000;
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -28,174 +30,20 @@ export default class GameScene extends Phaser.Scene {
 
   init(data) {
     this.isMultiplayer = data?.isMultiplayer ?? false;
-    this.isChristmas = data?.isChristmas ?? false;
     this.blind = this.registry.get('accessibility enabled') === true;
   }
 
-  //Load images.
+  // The LoadingScene has normally loaded all of this already (see GameSceneAssets.js).
+  // Phaser skips everything that is loaded, so the race then starts without a pause.
   preload() {
     preloadGameplaySounds(this);
-    if (this.registry.get('gameMode') === 'christmas') {
-      preloadSceneMusic(this, 'christmas-gameplay-music');
-    } else {
-      preloadSceneMusic(this, 'normal-gameplay-music');
-    }
-    this.load.image(
-      'car',
-      'assets/images/entities/player-skins/player-sprites/sybit-kart-player-1.png',
-    );
-    this.load.image(
-      'car2',
-      'assets/images/entities/player-skins/player-sprites/sybit-kart-player-2.png',
-    );
-    this.load.image(
-      'winter-car',
-      'assets/images/entities/player-skins/player-sprites/winter-car-P1.png',
-    );
-    this.load.image(
-      'winter-car2',
-      'assets/images/entities/player-skins/player-sprites/winter-car-P2.png',
-    );
-    this.load.image(
-      'p1-nametag-arrow',
-      'assets/images/entities/player-nametags/p1-nametag-arrow.png',
-    );
-    this.load.image(
-      'p2-nametag-arrow',
-      'assets/images/entities/player-nametags/p2-nametag-arrow.png',
-    );
-
-    this.load.image('track', 'assets/images/race-track-assets/road.png');
-    this.load.image('border', 'assets/images/race-track-assets/border.png');
-
-    this.load.image('enemy-car1', 'assets/images/entities/obstacles/enemy-car-1.png');
-    this.load.image('enemy-car2', 'assets/images/entities/obstacles/enemy-car-2.png');
-    this.load.image('enemy-car3', 'assets/images/entities/obstacles/enemy-car-3.png');
-
-    this.load.image('coin', 'assets/images/entities/coin.png');
-    this.load.image('coinMultiplier', 'assets/images/entities/coin-multiplier.png');
-    this.load.image('item', 'assets/images/entities/mystery-box.png');
-    this.load.image('ice-obstacle', 'assets/images/entities/obstacles/ice-obstacle.png');
-    this.load.image('oil-obstacle', 'assets/images/entities/obstacles/oil-obstacle.png');
-    this.load.image('extraLife', 'assets/images/entities/extra-life.png');
-    this.load.image('random-object1', 'assets/images/entities/obstacles/random-object-1.png');
-    this.load.image('random-object2', 'assets/images/entities/obstacles/random-object-2.png');
-    this.load.image('random-object3', 'assets/images/entities/obstacles/random-object-3.png');
-    this.load.image('random-object4', 'assets/images/entities/obstacles/random-object-4.png');
-    this.load.image('random-object5', 'assets/images/entities/obstacles/random-object-5.png');
-    this.load.image('random-object6', 'assets/images/entities/obstacles/random-object-6.png');
-    this.load.image('random-object7', 'assets/images/entities/obstacles/random-object-7.png');
-
-    this.load.image('boundary-particle', 'assets/images/particles/friction-particle2.png');
-    this.load.atlas(
-      'snowflakeAtlas',
-      'assets/images/particles/snowflake-atlas.png',
-      'assets/images/particles/snowflake-atlas.json',
-    );
-
-    this.load.image('background', 'assets/images/map-skins/background-sybit-city.png');
-    this.load.image('background-flash', 'assets/images/map-skins/background-sybit-city-off.png');
-    this.load.image('background-winter', 'assets/images/map-skins/background-winter-map.png');
-
-    this.load.image(
-      'carShield',
-      'assets/images/entities/player-skins/player-states/sybit-kart-player-1-shield.png',
-    );
-    this.load.image(
-      'carShield2',
-      'assets/images/entities/player-skins/player-states/sybit-player-2-shield.png',
-    );
-
-    this.load.image(
-      'carShieldChristmas',
-      'assets/images/entities/player-skins/player-states/winter-car-P1-shield.png',
-    );
-
-    this.load.image(
-      'carShieldChristmas2',
-      'assets/images/entities/player-skins/player-states/winter-car-P2-shield.png',
-    );
-
-    this.load.image(
-      'blinkLeft',
-      'assets/images/entities/player-skins/player-states/sybit-kart-player-1-blink-left.png',
-    );
-    this.load.image(
-      'blinkRight',
-      'assets/images/entities/player-skins/player-states/sybit-kart-player-1-blink-right.png',
-    );
-    this.load.image(
-      'blinkLeft2',
-      'assets/images/entities/player-skins/player-states/sybit-player-2-blink-left.png',
-    );
-    this.load.image(
-      'blinkRight2',
-      'assets/images/entities/player-skins/player-states/sybit-player-2-blink-right.png',
-    );
-    this.load.image(
-      'brakeLights',
-      'assets/images/entities/player-skins/player-states/sybit-player-1-brakelights.png',
-    );
-    this.load.image(
-      'brakeLights2',
-      'assets/images/entities/player-skins/player-states/sybit-player-2-brakelights.png',
-    );
-    this.load.image(
-      'winterBlinkRight',
-      'assets/images/entities/player-skins/player-states/winter-car-P1-blink-right.png',
-    );
-    this.load.image(
-      'winterBlinkLeft',
-      'assets/images/entities/player-skins/player-states/winter-car-P1-blink-left.png',
-    );
-    this.load.image(
-      'winterBrakeLights',
-      'assets/images/entities/player-skins/player-states/winter-car-P1-brakelights.png',
-    );
-    this.load.image(
-      'winterBlinkLeft2',
-      'assets/images/entities/player-skins/player-states/winter-car-P2-blink-left.png',
-    );
-    this.load.image(
-      'winterBlinkRight2',
-      'assets/images/entities/player-skins/player-states/winter-car-P2-blink-right.png',
-    );
-    this.load.image(
-      'winterBrakeLights2',
-      'assets/images/entities/player-skins/player-states/winter-car-P2-brakelights.png',
-    );
-
-    this.load.image('hotbar', 'assets/images/race-track-assets/hotbar.png');
-    this.load.image('hotbarMultiplayer', 'assets/images/race-track-assets/hotbarMultiplayer.png');
-    this.load.image('hotbar-coin', 'assets/images/race-track-assets/hotbar-coin.png');
-    preloadButtonPrompts(this);
-    this.load.image('shield', 'assets/images/hud-icons/shield.png');
-    this.load.image('shrink', 'assets/images/hud-icons/shrink.png');
-    this.load.image('grow', 'assets/images/hud-icons/grow.png');
-    this.load.image('stats-background', 'assets/images/hud-icons/stats-background.png');
-    this.load.image('magnet', 'assets/images/hud-icons/magnet.png');
-    this.load.image('speedometer', 'assets/images/hud-icons/speedometer.png');
-    this.load.image('speedometer-pointer', 'assets/images/hud-icons/speedometer-pointer.png');
-    this.load.image('duck-fly-up', 'assets/images/entities/obstacles/bird-fly-up.png');
-    this.load.image('duck-fly-down', 'assets/images/entities/obstacles/bird-fly-down.png');
+    preloadGameplayMusic(this);
+    preloadGameplayImages(this);
   }
 
   // BootScene loads the font; initialize synchronously before Phaser starts update().
   create() {
-    // With accessibility on, the music stays quiet so the announcements are easy to hear.
-    let musicVolume = this.registry.get('accessibility enabled') ? 0.15 : 0.33;
-    if (this.registry.get('gameMode') === 'christmas') {
-      musicVolume = this.registry.get('accessibility enabled') ? 0.04 : 0.09;
-      playSceneMusic(this, 'christmas-gameplay-music', musicVolume);
-    } else {
-      playSceneMusic(
-        this,
-        'normal-gameplay-beginning',
-        musicVolume,
-        'normal-gameplay-infinite-loop',
-      );
-    }
-    const scaleFactor = Math.min(this.scale.width / 1920, this.scale.height / 1080);
+    this.startMusic();
 
     this.secondCar = null;
 
@@ -204,6 +52,65 @@ export default class GameScene extends Phaser.Scene {
     this.currentLaneDanger = null;
     this.createPlayer();
     this.ItemManager = new ItemManager(this);
+    this.createSpeech();
+    this.coinAnnouncements = new CoinAnnouncements(this);
+    this.laneAnnouncements = new LaneAnnouncements(this);
+    this.itemAnnouncements = new ItemAnnouncements(this);
+    this.dangerAnnouncements = new DangerAnnouncements(this);
+    createRoad(this);
+    this.resetRoadEdgeStatus();
+    createNametags(this);
+    createRoadWalls(this);
+    this.createWarningSounds();
+
+    // Accessibility cues belong to player 1; player 2 uses the visual game.
+    this.carSensors = [new CarSensor(this, this.car)];
+    this.carPassBy = new CarPassBy(this, [this.car, this.secondCar].filter(Boolean));
+
+    this.startRoadObjectSpawns();
+    this.createHud();
+    this.createBackground();
+
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.separateOverlappingCars, this);
+
+    this.createHotbars();
+    this.prepareCanvas();
+    this.cleanUpOnShutdown();
+  }
+
+  isChristmasMode() {
+    return this.registry.get('gameMode') === 'christmas';
+  }
+
+  // The HUD was drawn for a 1920x1080 screen; this factor fits it to the real screen.
+  getUiScale() {
+    return Math.min(this.scale.width / 1920, this.scale.height / 1080);
+  }
+
+  // 1 for the first car, 2 for the second car.
+  getPlayerNumber(car) {
+    return car === this.secondCar ? 2 : 1;
+  }
+
+  startMusic() {
+    const accessibilityEnabled = this.registry.get('accessibility enabled');
+
+    // With accessibility on, the music stays quiet so the announcements are easy to hear.
+    if (this.isChristmasMode()) {
+      const musicVolume = accessibilityEnabled ? 0.04 : 0.09;
+      playSceneMusic(this, 'christmas-gameplay-music', musicVolume);
+    } else {
+      const musicVolume = accessibilityEnabled ? 0.15 : 0.33;
+      playSceneMusic(
+        this,
+        'normal-gameplay-beginning',
+        musicVolume,
+        'normal-gameplay-infinite-loop',
+      );
+    }
+  }
+
+  createSpeech() {
     this.speech = new GameSpeech();
     const silenceSpeech = () => this.speech.silence();
     this.events.on('pause', silenceSpeech);
@@ -213,45 +120,44 @@ export default class GameScene extends Phaser.Scene {
       this.events.off('sleep', silenceSpeech);
       this.speech.destroy();
     });
-    this.coinAnnouncements = new CoinAnnouncements(this);
-    this.laneAnnouncements = new LaneAnnouncements(this);
-    this.itemAnnouncements = new ItemAnnouncements(this);
-    this.dangerAnnouncements = new DangerAnnouncements(this);
-    this.createTrack();
-    this.createNametags();
-    this.createWalls();
+  }
+
+  createWarningSounds() {
     this.roadEdgeScrape = this.sound.add('road-edge-scrape', {
       volume: 0.2,
       loop: true,
     });
     this.iceWarning = this.sound.add('ice-warning', { volume: 0.3 });
     this.warnedIce = new WeakMap();
+  }
 
-    // Accessibility cues belong to player 1; player 2 uses the visual game.
-    this.carSensors = [new CarSensor(this, this.car)];
-    this.carPassBy = new CarPassBy(this, [this.car, this.secondCar].filter(Boolean));
+  // Every type keeps spawning on its own timer (see createRoadObject).
+  // The snow starts in between, exactly where it was created before the refactoring.
+  startRoadObjectSpawns() {
     createRoadObject(this, 'enemy-car');
     createRoadObject(this, 'coin');
     createRoadObject(this, 'coinMultiplier');
     createRoadObject(this, 'item');
-    if (
-      this.registry.get('gameMode') === 'christmas'
-        ? createRoadObject(this, 'ice')
-        : createRoadObject(this, 'oil')
-    );
+    if (this.isChristmasMode()) {
+      createRoadObject(this, 'ice');
+    } else {
+      createRoadObject(this, 'oil');
+    }
     createRoadObject(this, 'extraLife');
 
-    if (this.registry.get('gameMode') === 'christmas') {
+    if (this.isChristmasMode()) {
       this.spawnSnow();
     }
 
     createRoadObject(this, 'random-obstacle');
-    this.createHud();
+  }
 
-    const backgroundkey =
-      this.registry.get('gameMode') === 'christmas' ? 'background-winter' : 'background';
-    this.backgroundNormal = this.setBackground(backgroundkey);
-    if (backgroundkey === 'background') {
+  createBackground() {
+    const backgroundKey = this.isChristmasMode() ? 'background-winter' : 'background';
+    this.backgroundNormal = this.setBackground(backgroundKey);
+
+    // Only the city background has a second picture to flicker with.
+    if (backgroundKey === 'background') {
       this.backgroundFlash = this.add.image(0, 0, 'background-flash').setOrigin(0, 0);
       this.backgroundFlash.setDisplaySize(this.scale.width, this.scale.height);
       this.backgroundFlash.setDepth(-9);
@@ -260,90 +166,93 @@ export default class GameScene extends Phaser.Scene {
       this.flickerEffect = new Flickereffect(this, this.backgroundNormal, this.backgroundFlash);
       this.flickerEffect.start();
     }
+  }
 
-    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.separateOverlappingCars, this);
+  // The shop bar, coin icon and coin number of each player.
+  createHotbars() {
+    const uiScale = this.getUiScale();
 
-    this.hotbar = this.add
-      .image(
-        this.hud.statsBackground.x * scaleFactor,
-        this.hud.statsBackground.displayHeight + 30 * scaleFactor,
-        this.isMultiplayer ? 'hotbarMultiplayer' : 'hotbar',
-      )
-      .setOrigin(0, 0)
-      .setDepth(1000)
-      .setScrollFactor(0)
-      .setScale(0.5 * scaleFactor);
+    this.hotbar = this.addHotbar(
+      this.hud.statsBackground.x * uiScale,
+      this.hud.statsBackground.displayHeight + 30 * uiScale,
+      this.isMultiplayer ? 'hotbarMultiplayer' : 'hotbar',
+    );
 
     // A / B / Y icons over the slot numbers while a gamepad is in use (updateShopPrompts)
     this.shopPromptsP1 = addShopPrompts(this, this.hotbar);
 
-    this.hotbarCoin = this.add
-      .image(this.hotbar.displayWidth * 1.1, this.hotbar.y * 1.1, 'hotbar-coin')
-      .setScale(0.7 * scaleFactor)
-      .setOrigin(0, 0)
-      .setDepth(1000)
-      .setScrollFactor(0);
+    this.hotbarCoin = this.addHotbarCoin(this.hotbar.displayWidth * 1.1, this.hotbar.y * 1.1);
+    this.coinText1 = this.addCoinText(
+      this.hotbarCoin.x * 1.33,
+      this.hotbarCoin.y,
+      this.ItemManager.coinBudgetPlayer1,
+    );
 
-    this.coinText1 = this.add
-      .text(this.hotbarCoin.x * 1.33, this.hotbarCoin.y, this.ItemManager.coinBudgetPlayer1, {
-        fontSize: `${50 * scaleFactor}px`,
+    if (this.isMultiplayer) {
+      this.hotbar2 = this.addHotbar(
+        this.scale.width - this.hotbar.displayWidth,
+        this.hotbar.y,
+        'hotbarMultiplayer',
+      );
+      this.shopPromptsP2 = addShopPrompts(this, this.hotbar2);
+
+      this.hotbarCoin2 = this.addHotbarCoin(
+        this.scale.width - this.hotbar2.displayWidth * 1.2 - this.hotbarCoin.displayWidth,
+        this.hotbar.y * 1.1,
+      );
+      this.coinText2 = this.addCoinText(
+        this.hotbarCoin2.x + this.hotbarCoin2.displayWidth,
+        this.hotbarCoin2.y,
+        this.ItemManager.coinBudgetPlayer2,
+      );
+    }
+  }
+
+  addHotbar(x, y, texture) {
+    return this.add
+      .image(x, y, texture)
+      .setOrigin(0, 0)
+      .setDepth(HOTBAR_DEPTH)
+      .setScrollFactor(0)
+      .setScale(0.5 * this.getUiScale());
+  }
+
+  addHotbarCoin(x, y) {
+    return this.add
+      .image(x, y, 'hotbar-coin')
+      .setScale(0.7 * this.getUiScale())
+      .setOrigin(0, 0)
+      .setDepth(HOTBAR_DEPTH)
+      .setScrollFactor(0);
+  }
+
+  addCoinText(x, y, coins) {
+    return this.add
+      .text(x, y, coins, {
+        fontSize: `${50 * this.getUiScale()}px`,
         color: '#ffffff',
         fontFamily: 'Silkscreen',
         stroke: '#000000',
         strokeThickness: 2,
       })
       .setOrigin(0, 0)
-      .setDepth(1000)
+      .setDepth(HOTBAR_DEPTH)
       .setScrollFactor(0);
+  }
 
-    if (this.isMultiplayer) {
-      this.hotbar2 = this.add
-        .image(this.scale.width - this.hotbar.displayWidth, this.hotbar.y, 'hotbarMultiplayer')
-        .setOrigin(0, 0)
-        .setDepth(1000)
-        .setScrollFactor(0)
-        .setScale(0.5 * scaleFactor);
-      this.shopPromptsP2 = addShopPrompts(this, this.hotbar2);
-
-      // Coin Icon Player 2
-      this.hotbarCoin2 = this.add
-        .image(
-          this.scale.width - this.hotbar2.displayWidth * 1.2 - this.hotbarCoin.displayWidth,
-          this.hotbar.y * 1.1,
-          'hotbar-coin',
-        )
-        .setScale(0.7 * scaleFactor)
-        .setOrigin(0, 0)
-        .setDepth(1000)
-        .setScrollFactor(0);
-
-      // Coin Number Player 2
-      this.coinText2 = this.add
-        .text(
-          this.hotbarCoin2.x + this.hotbarCoin2.displayWidth,
-          this.hotbarCoin2.y,
-          this.ItemManager.coinBudgetPlayer2,
-          {
-            fontSize: `${50 * scaleFactor}px`,
-            color: '#ffffff',
-            fontFamily: 'Silkscreen',
-            stroke: '#000000',
-            strokeThickness: 2,
-          },
-        )
-        .setOrigin(0, 0)
-        .setDepth(1000)
-        .setScrollFactor(0);
-    }
-
+  // The canvas needs the keyboard focus; screen readers must treat it as an application.
+  prepareCanvas() {
     const canvas = this.game.canvas;
-    const accessibilityEnabled = this.registry.get('accessibility enabled') ?? false;
     canvas.setAttribute('tabindex', '0');
 
-    if (accessibilityEnabled) {
+    if (this.registry.get('accessibility enabled')) {
       canvas.setAttribute('role', 'application');
     }
     canvas.focus();
+  }
+
+  cleanUpOnShutdown() {
+    const canvas = this.game.canvas;
 
     this.events.once('shutdown', () => {
       canvas.removeAttribute('role');
@@ -407,69 +316,27 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createPlayer() {
-    if (this.isMultiplayer) {
-      this.car = new Car(this, this.scale.width / 2 - 130, this.scale.height / 1.25, 'car');
-      this.car.body.setSize(this.car.width * 0.8, this.car.height * 0.9); //scale fix (hitbox slightly smaller to be more forgiving, else, game too hard)
+    const startY = this.scale.height / 1.25;
 
-      this.secondCar = new Car(
-        this,
-        this.scale.width / 2 + 140,
-        this.scale.height / 1.25,
-        'car2',
-        2,
-      );
-      this.secondCar.body.setSize(this.secondCar.width * 0.8, this.secondCar.height * 0.9); //scale fix
-      //this.physics.add.collider(this.car, this.secondCar);
-    } else {
-      this.car = new Car(this, this.scale.width / 2 - 130, this.scale.height / 1.25, 'car');
-      this.car.body.setSize(this.car.width * 0.8, this.car.height * 0.9); //scale fix
+    this.car = new Car(this, this.scale.width / 2 - 130, startY, 'car');
+    this.shrinkHitbox(this.car);
+
+    if (this.isMultiplayer) {
+      this.secondCar = new Car(this, this.scale.width / 2 + 140, startY, 'car2', 2);
+      this.shrinkHitbox(this.secondCar);
     }
   }
 
-  createTrack() {
-    this.track1 = new Track(this, this.scale.width / 2, 0);
-    this.track2 = new Track(this, this.scale.width / 2, -this.scale.height);
-    const laneCount = 4;
-    const laneWidth = this.track1.displayWidth / laneCount;
-    const roadLeft = this.track1.x - this.track1.displayWidth / 2;
+  // The hitbox is slightly smaller than the picture to be more forgiving, else the game is too hard.
+  shrinkHitbox(car) {
+    car.body.setSize(car.width * 0.8, car.height * 0.9);
+  }
 
-    for (const car of [this.car, this.secondCar]) {
-      if (!car) continue;
-      car.x = roadLeft + (car.currentLane + 0.5) * laneWidth;
-    }
-
-    this.lastPlayerLane = this.getPlayerLane(this.car);
+  // The hidden status text tells screen readers which road edge the car touches.
+  resetRoadEdgeStatus() {
     this.gameStatus = document.getElementById('game-status');
     this.gameStatus.textContent = '';
     this.lastPlayerRoadEdge = null;
-  }
-
-  createNametags() {
-    this.nametags = [new Nametag(this, this.car, 1)];
-    if (this.secondCar) {
-      this.nametags.push(new Nametag(this, this.secondCar, 2));
-    }
-  }
-
-  createWalls() {
-    const screenCenterX = this.scale.width / 2;
-    const roadHalfWidth = this.track1.displayWidth / 2;
-
-    const wall1 = new Border(this, 0, 0);
-    const wall2 = new Border(this, 0, 0);
-    const wall3 = new Border(this, 0, -this.scale.height);
-    const wall4 = new Border(this, 0, -this.scale.height);
-    const wallHalfWidth = wall1.displayWidth / 2;
-
-    wall1.x = screenCenterX - roadHalfWidth - wallHalfWidth;
-    wall2.x = screenCenterX + roadHalfWidth + wallHalfWidth;
-    wall3.x = screenCenterX - roadHalfWidth - wallHalfWidth;
-    wall4.x = screenCenterX + roadHalfWidth + wallHalfWidth;
-
-    wall2.setFlipX(true);
-    wall4.setFlipX(true);
-
-    this.walls = [wall1, wall2, wall3, wall4];
   }
 
   createHud() {
@@ -479,29 +346,22 @@ export default class GameScene extends Phaser.Scene {
   collectCoin(car, coin) {
     if (!coin.active) return;
 
+    const player = this.getPlayerNumber(car);
     const value = coin.value * car.coinMultiplier;
     this.sound.play('collect-coin', { volume: 0.3 });
-    this.InputManager.rumbleCoin(car === this.secondCar ? 2 : 1);
+    this.InputManager.rumbleCoin(player);
     coin.destroy();
     car.increase_score(value);
-
-    if (car === this.car) {
-      this.ItemManager.coinBudgetPlus(1, car.coinMultiplier);
-    } else if (car === this.secondCar) {
-      this.ItemManager.coinBudgetPlus(2, car.coinMultiplier);
-    }
+    this.ItemManager.coinBudgetPlus(player, car.coinMultiplier);
   }
 
   collectExtraLife(car, item) {
     if (!item.active) return;
 
+    const player = this.getPlayerNumber(car);
     item.destroy();
-    this.InputManager.rumbleEffect(car === this.secondCar ? 2 : 1, 'heart');
-    if (car === this.car) {
-      this.ItemManager.itemExtraLife(1);
-    } else if (car === this.secondCar) {
-      this.ItemManager.itemExtraLife(2);
-    }
+    this.InputManager.rumbleEffect(player, 'heart');
+    this.ItemManager.itemExtraLife(player);
   }
 
   spawnSnow() {
@@ -534,11 +394,7 @@ export default class GameScene extends Phaser.Scene {
     if (!item.active) return;
 
     item.destroy();
-    if (car === this.car) {
-      this.ItemManager.itemRandom(1);
-    } else if (car === this.secondCar) {
-      this.ItemManager.itemRandom(2);
-    }
+    this.ItemManager.itemRandom(this.getPlayerNumber(car));
   }
 
   // Handle game over when the player collides with an enemy car
@@ -547,8 +403,9 @@ export default class GameScene extends Phaser.Scene {
 
     //only the car that got hit dies
     car.dead = true;
-    this.hud.greyOut(car === this.car ? 1 : 2);
-    this.InputManager.rumbleCrash(car === this.car ? 1 : 2, true);
+    const player = this.getPlayerNumber(car);
+    this.hud.greyOut(player);
+    this.InputManager.rumbleCrash(player, true);
 
     this.sound.play('collision-hit', { volume: 0.3 });
     this.sound.play('collision-bang', { volume: 0.3 });
@@ -592,15 +449,15 @@ export default class GameScene extends Phaser.Scene {
 
   //a function to get carlocation
   getPlayerLane(car) {
-    const laneCount = 4;
     const roadWidth = this.track1.displayWidth;
     const roadLeft = this.track1.x - roadWidth / 2;
-    const laneWidth = roadWidth / laneCount;
+    const laneWidth = roadWidth / LANE_COUNT;
     const positionOnRoad = car.x - roadLeft;
     const laneIndex = Math.floor(positionOnRoad / laneWidth);
 
-    return Phaser.Math.Clamp(laneIndex, 0, laneCount - 1);
+    return Phaser.Math.Clamp(laneIndex, 0, LANE_COUNT - 1);
   }
+
   update(_, delta) {
     updateGameScene(this, delta);
   }

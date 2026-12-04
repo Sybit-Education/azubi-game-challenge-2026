@@ -33,43 +33,50 @@ export default class LeaderboardDropdown {
       .setVisible(false);
 
     options.forEach((option) => {
-      const row = scene.add
-        .rectangle(0, 0, panelWidth, itemHeight, COLORS.keyFill)
-        .setDepth(DROPDOWN_DEPTH)
-        .setInteractive({ useHandCursor: true })
-        .setVisible(false);
-
-      const text = scene.add
-        .text(0, 0, option.label, {
-          fontFamily: 'Silkscreen',
-          fontSize: `${20 * scene.scaleFactor}px`,
-          color: option.selected ? COLORS.selectedLabel : COLORS.mainText,
-        })
-        .setDepth(DROPDOWN_DEPTH)
-        .setOrigin(0.5)
-        .setVisible(false);
-
-      const item = {
-        row,
-        text,
-        value: option.value,
-        selected: option.selected ?? false,
-      };
-
-      row.on('pointerdown', option.callback);
-      row.on('pointerover', () => {
-        row.setFillStyle(COLORS.selected);
-        text.setColor(COLORS.selectedText);
-      });
-      row.on('pointerout', () => {
-        row.setFillStyle(COLORS.keyFill);
-        text.setColor(item.selected ? COLORS.selectedLabel : COLORS.mainText);
-      });
-
-      this.items.push(item);
+      this.items.push(this.createItem(option, panelWidth, itemHeight));
     });
 
     this.resize();
+  }
+
+  // One row of the dropdown: its background, its text and what happens with the mouse.
+  createItem(option, panelWidth, itemHeight) {
+    const scene = this.scene;
+
+    const row = scene.add
+      .rectangle(0, 0, panelWidth, itemHeight, COLORS.keyFill)
+      .setDepth(DROPDOWN_DEPTH)
+      .setInteractive({ useHandCursor: true })
+      .setVisible(false);
+
+    const text = scene.add
+      .text(0, 0, option.label, {
+        fontFamily: 'Silkscreen',
+        fontSize: `${20 * scene.scaleFactor}px`,
+        color: option.selected ? COLORS.selectedLabel : COLORS.mainText,
+      })
+      .setDepth(DROPDOWN_DEPTH)
+      .setOrigin(0.5)
+      .setVisible(false);
+
+    const item = {
+      row,
+      text,
+      value: option.value,
+      selected: option.selected ?? false,
+    };
+
+    row.on('pointerdown', option.callback);
+    row.on('pointerover', () => {
+      row.setFillStyle(COLORS.selected);
+      text.setColor(COLORS.selectedText);
+    });
+    row.on('pointerout', () => {
+      row.setFillStyle(COLORS.keyFill);
+      text.setColor(item.selected ? COLORS.selectedLabel : COLORS.mainText);
+    });
+
+    return item;
   }
 
   get isOpen() {

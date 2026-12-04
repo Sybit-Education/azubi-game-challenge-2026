@@ -1,187 +1,13 @@
 import Phaser from 'phaser';
 import { getPlayerPads, stickDirections } from './gamepadPadSelection.js';
 import { rumble } from './rumble.js';
+import { ITEM_BOX_POP, REDUCED_EFFECTS, RUMBLE_PATTERNS } from './rumblePatterns.js';
 
 const BUTTON_COUNT = 4;
 
 // The stick must return below this sideways tilt before it can steer that way again.
 // Lower than the steer threshold, so a stick resting at the edge can't flicker.
 const STEER_RELEASE = 0.3;
-
-const ITEM_BOX_POP = [{ ms: 20, weak: 0.6 }, { ms: 35 }];
-
-// Eases up over the first `rise` part, then fades out
-function swell(totalMs, peak, { steps = 13, rise = 0.3 } = {}) {
-  return Array.from({ length: steps }, (_, index) => {
-    const x = (index + 0.5) / steps;
-    const level =
-      x < rise
-        ? Math.sin((Math.PI / 2) * (x / rise))
-        : Math.cos((Math.PI / 2) * ((x - rise) / (1 - rise)));
-    return { ms: totalMs / steps, strong: peak.strong * level, weak: peak.weak * level };
-  });
-}
-
-// Swings between the deep and the sharp motor `cycles` times while calming down
-function slosh(totalMs, peak, { cycles = 3, steps = 40 } = {}) {
-  return Array.from({ length: steps }, (_, index) => {
-    const x = (index + 0.5) / steps;
-    const wave = Math.sin(2 * Math.PI * cycles * x);
-    const calm = 1 - 0.6 * x;
-    return {
-      ms: totalMs / steps,
-      strong: peak * calm * Math.max(0, wave),
-      weak: peak * 0.8 * calm * Math.max(0, -wave),
-    };
-  });
-}
-
-// Steps play back to back (see rumble.js). strong = deep rumble, weak = sharp buzz,
-// 0–1 each; { ms } alone is a pause.
-const RUMBLE_PATTERNS = {
-  // Name input's virtual keyboard, tuned like a clicky keyboard
-  keyboard: {
-    move: [{ ms: 5, weak: 0.7 }],
-    wrap: [{ ms: 7, strong: 0.25, weak: 0.85 }],
-    type: [{ ms: 5, weak: 1 }, { ms: 16 }, { ms: 4, weak: 0.55 }],
-    delete: [{ ms: 7, strong: 0.35, weak: 0.45 }],
-    denied: [{ ms: 12, strong: 0.35 }, { ms: 30 }, { ms: 12, strong: 0.3 }],
-    enter: [
-      { ms: 5, weak: 0.8 },
-      { ms: 18 },
-      { ms: 5, weak: 0.9 },
-      { ms: 18 },
-      { ms: 18, strong: 0.5, weak: 1 },
-    ],
-    yourTurn: [{ ms: 8, weak: 0.8 }, { ms: 40 }, { ms: 8, weak: 0.8 }],
-  },
-  // "Rewind": ticks speeding up and dropping from sharp to deep, then a soft thump
-  back: [
-    { ms: 4, weak: 0.8 },
-    { ms: 10 },
-    { ms: 4, strong: 0.1, weak: 0.7 },
-    { ms: 7 },
-    { ms: 5, strong: 0.2, weak: 0.55 },
-    { ms: 5 },
-    { ms: 6, strong: 0.35, weak: 0.35 },
-    { ms: 4 },
-    { ms: 18, strong: 0.5, weak: 0.15 },
-    { ms: 20, strong: 0.15 },
-  ],
-  heart: swell(520, { strong: 0.55, weak: 0.18 }),
-  coinMultiplier: [
-    { ms: 20, weak: 0.9 },
-    { ms: 30 },
-    { ms: 20, weak: 0.9 },
-    { ms: 25 },
-    { ms: 45, strong: 0.6, weak: 0.8 },
-    { ms: 40, strong: 0.15, weak: 0.3 },
-  ],
-  // Lasts as long as the slide (~1.25 s, see ItemManager.oilEffect)
-  oil: [
-    { ms: 40, strong: 0.1, weak: 0.55 },
-    { ms: 30 },
-    ...slosh(1180, 0.45),
-    { ms: 60, strong: 0.5, weak: 0.45 },
-    { ms: 50, strong: 0.15 },
-  ],
-  duck: [
-    { ms: 25, strong: 0.15, weak: 0.7 },
-    { ms: 45, strong: 0.55, weak: 0.2 },
-    { ms: 35 },
-    { ms: 30, strong: 0.25, weak: 0.35 },
-    { ms: 40, strong: 0.1, weak: 0.15 },
-  ],
-  // Engine starts, revs and launches
-  countdown: {
-    3: [
-      { ms: 45, strong: 0.2, weak: 0.5 },
-      { ms: 45 },
-      { ms: 45, strong: 0.25, weak: 0.55 },
-      { ms: 45 },
-      { ms: 45, strong: 0.3, weak: 0.6 },
-      { ms: 35 },
-      { ms: 130, strong: 0.75, weak: 0.35 },
-      { ms: 200, strong: 0.3, weak: 0.08 },
-    ],
-    2: [
-      { ms: 80, strong: 0.35, weak: 0.2 },
-      { ms: 120, strong: 0.55, weak: 0.35 },
-      { ms: 150, strong: 0.3, weak: 0.12 },
-    ],
-    1: [
-      { ms: 80, strong: 0.4, weak: 0.25 },
-      { ms: 160, strong: 0.7, weak: 0.45 },
-      { ms: 300, strong: 0.6, weak: 0.4 },
-    ],
-    go: [
-      { ms: 60, strong: 1, weak: 1 },
-      { ms: 150, strong: 0.85, weak: 0.55 },
-      { ms: 150, strong: 0.65, weak: 0.35 },
-      { ms: 50, strong: 0.12 },
-      { ms: 70, strong: 0.75, weak: 0.5 },
-      { ms: 200, strong: 0.45, weak: 0.22 },
-      { ms: 250, strong: 0.2, weak: 0.06 },
-    ],
-  },
-  items: {
-    shrink: [
-      ...ITEM_BOX_POP,
-      { ms: 60, strong: 0.6, weak: 0.15 },
-      { ms: 60, strong: 0.4, weak: 0.3 },
-      { ms: 60, strong: 0.2, weak: 0.45 },
-      { ms: 60, strong: 0.08, weak: 0.5 },
-      { ms: 80, weak: 0.25 },
-    ],
-    grow: [
-      ...ITEM_BOX_POP,
-      { ms: 60, strong: 0.1, weak: 0.25 },
-      { ms: 60, strong: 0.25, weak: 0.3 },
-      { ms: 60, strong: 0.45, weak: 0.3 },
-      { ms: 60, strong: 0.65, weak: 0.2 },
-      { ms: 120, strong: 1, weak: 0.4 },
-      { ms: 80, strong: 0.3 },
-    ],
-    shield: [
-      ...ITEM_BOX_POP,
-      { ms: 30, weak: 0.9 },
-      { ms: 30 },
-      { ms: 30, weak: 0.9 },
-      { ms: 40 },
-      { ms: 150, strong: 0.25, weak: 0.3 },
-      { ms: 100, strong: 0.12, weak: 0.15 },
-    ],
-    // The 'dizzy' hold (rumble.js) covers the rest of the wobble
-    nausea: [...ITEM_BOX_POP],
-    magnet: [
-      ...ITEM_BOX_POP,
-      { ms: 35, strong: 0.45, weak: 0.35 },
-      { ms: 110 },
-      { ms: 35, strong: 0.5, weak: 0.4 },
-      { ms: 75 },
-      { ms: 35, strong: 0.6, weak: 0.45 },
-      { ms: 45 },
-      { ms: 35, strong: 0.7, weak: 0.5 },
-      { ms: 25 },
-      { ms: 80, strong: 0.9, weak: 0.7 },
-    ],
-  },
-  crash: [
-    { ms: 70, strong: 1, weak: 1 },
-    { ms: 110, strong: 0.8, weak: 0.35 },
-    { ms: 150, strong: 0.5, weak: 0.12 },
-    { ms: 200, strong: 0.22, weak: 0 },
-  ],
-  extraLifeHit: [
-    { ms: 50, strong: 0.75, weak: 0.8 },
-    { ms: 90, strong: 0.4, weak: 0.15 },
-    { ms: 110, strong: 0.15, weak: 0 },
-  ],
-  coin: [{ ms: 25, strong: 0.05, weak: 0.45 }, { ms: 40 }, { ms: 35, strong: 0.1, weak: 0.75 }],
-};
-
-// Pickups that still vibrate on the 'reduced' setting
-const REDUCED_EFFECTS = new Set(['heart', 'coinMultiplier']);
 
 // Registry key: 'keyboard' | 'pointer' | 'gamepad' | 'joycon'
 export const LAST_INPUT_KEY = 'lastInputDevice';
@@ -244,6 +70,36 @@ function padFlags(state) {
   ];
 }
 
+// The controls of one player in this frame. The scenes read them as getControlsP1 and
+// getControlsP2.
+// left / right: held keys. padSteerLeft / padSteerRight: held controller, which
+// Car turns into one lane per push. Menus use padLeft / padRight instead.
+// accelerate / brake on the pad depend on the Joy-Con controls setting (see padPedals).
+function buildControls(keys, pad, steer, justPressed, joyConControls) {
+  const pedals = padPedals(pad, joyConControls);
+
+  return {
+    left: keys.left.isDown,
+    right: keys.right.isDown,
+    padSteerLeft: steer.left,
+    padSteerRight: steer.right,
+    up: keys.up.isDown || pad.up,
+    down: keys.down.isDown || pad.down,
+    accelerate: keys.up.isDown || pedals.accelerate,
+    brake: keys.down.isDown || pedals.brake,
+    padLeft: pad.left,
+    padRight: pad.right,
+    padUp: pad.up,
+    padDown: pad.down,
+    button1: justPressed[0],
+    button2: justPressed[1],
+    button3: justPressed[2],
+    button4: justPressed[3],
+    // A, B, X, Y, SL, SR
+    padHeld: [...pad.buttons, pad.shoulderLeft, pad.shoulderRight],
+  };
+}
+
 // Every other key counts as Player 1's
 const PLAYER_2_KEY_CODES = new Set(
   ['UP', 'DOWN', 'LEFT', 'RIGHT', 'NUMPAD_ONE', 'NUMPAD_TWO', 'NUMPAD_THREE'].map(
@@ -266,9 +122,6 @@ export default class InputManager {
   }
 
   create() {
-    this.scene.input.gamepad?.once('connected', (pad) => {
-      console.debug('Controller connected!', pad?.id);
-    });
     this.keys = this.scene.input.keyboard.addKeys({
       upP1: Phaser.Input.Keyboard.KeyCodes.W,
       downP1: Phaser.Input.Keyboard.KeyCodes.S,
@@ -400,28 +253,13 @@ export default class InputManager {
   }
 
   update() {
-    const gamepadEnabled = this.scene.input.gamepad?.enabled !== false;
-    const pads = gamepadEnabled
-      ? getPlayerPads(readBrowserGamepads())
-      : { player1: null, player2: null };
+    const pads = this.readPlayerPads();
     rumble.update(pads);
     const padP1 = readPad(pads.player1);
     const padP2 = readPad(pads.player2);
 
-    // Only newly pressed input counts, so a drifting Joy-Con stick can't keep
-    // overriding the keyboard
-    for (const [player, pad] of [
-      [1, padP1],
-      [2, padP2],
-    ]) {
-      const flags = padFlags(pad);
-      const previous = this.previousPadFlags[player];
-      if (flags.some((on, index) => on && !previous[index])) {
-        this.setLastInput(pad.joyCon ? 'joycon' : 'gamepad');
-        this.lastDevice[player] = 'pad';
-      }
-      this.previousPadFlags[player] = flags;
-    }
+    this.rememberLastDevice(1, padP1);
+    this.rememberLastDevice(2, padP2);
     this.showJoyConPrompts = padP1.joyCon && this.lastInput === 'joycon';
     this.padConnectedP1 = padP1.connected;
     this.padConnectedP2 = padP2.connected;
@@ -432,67 +270,59 @@ export default class InputManager {
     buttonsP1[3] ||= this.keys.escape.isDown;
     const buttonsP2 = padP2.buttons;
 
-    const justPressedP1 = buttonsP1.map(
-      (isDown, index) => this.hasUpdated && isDown && !this.previousButtonP1[index],
-    );
-    const justPressedP2 = buttonsP2.map(
-      (isDown, index) => this.hasUpdated && isDown && !this.previousButtonP2[index],
-    );
+    const justPressedP1 = this.getJustPressed(buttonsP1, this.previousButtonP1);
+    const justPressedP2 = this.getJustPressed(buttonsP2, this.previousButtonP2);
     const spaceIsDown = this.hasUpdated && this.keys.space.isDown && !this.previousSpace;
 
-    // left / right: held keys. padSteerLeft / padSteerRight: held controller, which
-    // Car turns into one lane per push. Menus use padLeft / padRight instead.
-    // accelerate / brake on the pad depend on the Joy-Con controls setting (see padPedals).
+    const keysP1 = {
+      up: this.keys.upP1,
+      down: this.keys.downP1,
+      left: this.keys.leftP1,
+      right: this.keys.rightP1,
+    };
+    const keysP2 = {
+      up: this.keys.upP2,
+      down: this.keys.downP2,
+      left: this.keys.leftP2,
+      right: this.keys.rightP2,
+    };
     const steerP1 = this.padSteerHeld(1, padP1);
     const steerP2 = this.padSteerHeld(2, padP2);
     const joyConControls = this.scene.registry.get('joyConControls');
-    const pedalsP1 = padPedals(padP1, joyConControls);
-    const pedalsP2 = padPedals(padP2, joyConControls);
-    this.getControlsP1 = {
-      left: this.keys.leftP1.isDown,
-      right: this.keys.rightP1.isDown,
-      padSteerLeft: steerP1.left,
-      padSteerRight: steerP1.right,
-      up: this.keys.upP1.isDown || padP1.up,
-      down: this.keys.downP1.isDown || padP1.down,
-      accelerate: this.keys.upP1.isDown || pedalsP1.accelerate,
-      brake: this.keys.downP1.isDown || pedalsP1.brake,
-      padLeft: padP1.left,
-      padRight: padP1.right,
-      padUp: padP1.up,
-      padDown: padP1.down,
-      button1: justPressedP1[0],
-      button2: justPressedP1[1],
-      button3: justPressedP1[2],
-      button4: justPressedP1[3],
-      // A, B, X, Y, SL, SR
-      padHeld: [...padP1.buttons, padP1.shoulderLeft, padP1.shoulderRight],
-      space: spaceIsDown,
-    };
 
-    this.getControlsP2 = {
-      left: this.keys.leftP2.isDown,
-      right: this.keys.rightP2.isDown,
-      padSteerLeft: steerP2.left,
-      padSteerRight: steerP2.right,
-      up: this.keys.upP2.isDown || padP2.up,
-      down: this.keys.downP2.isDown || padP2.down,
-      accelerate: this.keys.upP2.isDown || pedalsP2.accelerate,
-      brake: this.keys.downP2.isDown || pedalsP2.brake,
-      padLeft: padP2.left,
-      padRight: padP2.right,
-      padUp: padP2.up,
-      padDown: padP2.down,
-      button1: justPressedP2[0],
-      button2: justPressedP2[1],
-      button3: justPressedP2[2],
-      button4: justPressedP2[3],
-      padHeld: [...padP2.buttons, padP2.shoulderLeft, padP2.shoulderRight],
-    };
+    this.getControlsP1 = buildControls(keysP1, padP1, steerP1, justPressedP1, joyConControls);
+    this.getControlsP1.space = spaceIsDown;
+    this.getControlsP2 = buildControls(keysP2, padP2, steerP2, justPressedP2, joyConControls);
 
     buttonsP1.forEach((isDown, index) => (this.previousButtonP1[index] = isDown));
     buttonsP2.forEach((isDown, index) => (this.previousButtonP2[index] = isDown));
     this.previousSpace = this.keys.space.isDown;
     this.hasUpdated = true;
+  }
+
+  // One virtual pad per player (see gamepadPadSelection.js), or none while gamepads are off.
+  readPlayerPads() {
+    const gamepadEnabled = this.scene.input.gamepad?.enabled !== false;
+    if (!gamepadEnabled) return { player1: null, player2: null };
+
+    return getPlayerPads(readBrowserGamepads());
+  }
+
+  // Remembers that the player used the controller last. Only newly pressed input counts,
+  // so a drifting Joy-Con stick can't keep overriding the keyboard
+  rememberLastDevice(player, pad) {
+    const flags = padFlags(pad);
+    const previous = this.previousPadFlags[player];
+    if (flags.some((on, index) => on && !previous[index])) {
+      this.setLastInput(pad.joyCon ? 'joycon' : 'gamepad');
+      this.lastDevice[player] = 'pad';
+    }
+    this.previousPadFlags[player] = flags;
+  }
+
+  // Which buttons went down in this frame. A button that is held does not count again,
+  // and nothing counts in the very first frame.
+  getJustPressed(buttons, previousButtons) {
+    return buttons.map((isDown, index) => this.hasUpdated && isDown && !previousButtons[index]);
   }
 }

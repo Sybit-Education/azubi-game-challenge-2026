@@ -9,42 +9,9 @@ import {
 } from '../objects/buttonPrompts.js';
 
 import { preloadMenuSounds, playMenuClick, continueSceneMusic } from '../../audio/sounds.js';
-export default class CreditsScene extends Phaser.Scene {
-  constructor() {
-    super('CreditsScene');
-  }
 
-  // Keeps the menu music playing instead of restarting it (see continueSceneMusic)
-  init() {
-    continueSceneMusic(this);
-  }
-
-  preload() {
-    preloadMenuSounds(this);
-    preloadButtonPrompts(this);
-    this.load.image(
-      'homepage-hintergrund',
-      'assets/images/homepage/default-homepage/background.png',
-    );
-    this.load.image('return-button', 'assets/images/homepage/return-button.png');
-  }
-
-  create() {
-    this.scaleFactor = Math.min(this.scale.width / 1920, this.scale.height / 1080);
-    // Background image
-    this.background = this.add
-      .image(this.scale.width / 2, this.scale.height / 2, 'homepage-hintergrund')
-      .setDisplaySize(this.scale.width * 1.01, this.scale.height * 1.01)
-      .setDepth(-2)
-      .setAlpha(0.5);
-
-    // Create InputManager instance and initialize it
-    this.InputManager = new InputManager(this);
-    this.InputManager.create();
-    const creditsUI = document.getElementById('credits-ui');
-    const creditsContent = document.getElementById('credits-content');
-
-    let creditText = `
+// The text that scrolls over the screen. An empty line separates the groups.
+const CREDITS_TEXT = `
 
     
 SYBIT KART 
@@ -103,56 +70,113 @@ Tobias Jentzsch
 Thanks for playing!
     `;
 
-    creditsContent.textContent = creditText;
-    creditsUI.hidden = false;
+// These lines are shown bigger than the names.
+const TITLE = 'SYBIT KART';
+const LAST_LINE = 'Thanks for playing!';
+const CREDIT_HEADINGS = [
+  TITLE,
+  'Team Lead',
+  'Advisors',
+  'Development',
+  'Art & Graphics',
+  'UI/UX Design',
+  'Audio',
+  'Accessibility',
+  'Honorable Mention',
+  LAST_LINE,
+];
 
+export default class CreditsScene extends Phaser.Scene {
+  constructor() {
+    super('CreditsScene');
+  }
+
+  // Keeps the menu music playing instead of restarting it (see continueSceneMusic)
+  init() {
+    continueSceneMusic(this);
+  }
+
+  preload() {
+    preloadMenuSounds(this);
+    preloadButtonPrompts(this);
+    this.load.image(
+      'homepage-hintergrund',
+      'assets/images/homepage/default-homepage/background.png',
+    );
+    this.load.image('return-button', 'assets/images/homepage/return-button.png');
+  }
+
+  create() {
+    this.scaleFactor = Math.min(this.scale.width / 1920, this.scale.height / 1080);
+    // Background image
+    this.background = this.add
+      .image(this.scale.width / 2, this.scale.height / 2, 'homepage-hintergrund')
+      .setDisplaySize(this.scale.width * 1.01, this.scale.height * 1.01)
+      .setDepth(-2)
+      .setAlpha(0.5);
+
+    // Create InputManager instance and initialize it
+    this.InputManager = new InputManager(this);
+    this.InputManager.create();
+
+    this.showCreditsForScreenReaders();
     const pauseHint = this.pauseHintLabel();
 
     this.width = this.scale.width;
     this.height = this.scale.height;
 
-    const creditHeadings = [
-      'SYBIT KART',
-      'Team Lead',
-      'Advisors',
-      'Development',
-      'Art & Graphics',
-      'UI/UX Design',
-      'Audio',
-      'Accessibility',
-      'Honorable Mention',
-      'Thanks for playing!',
-    ];
+    this.createCreditLines();
+    this.createReturnButton();
+    this.startScrolling();
+    this.createPauseHint(pauseHint);
+
+    // Joy-Con icons: Y next to the return button, X in the pause hint (positioned in update())
+    const promptSize = BUTTON_PROMPT_SIZE * this.scaleFactor;
+    this.backPrompt = addButtonPrompt(this, 'y', promptSize);
+    this.pausePrompt = addButtonPrompt(this, 'x', promptSize * 0.8);
+  }
+
+  // The hidden HTML text is what a screen reader reads out.
+  showCreditsForScreenReaders() {
+    const creditsUI = document.getElementById('credits-ui');
+    const creditsContent = document.getElementById('credits-content');
+
+    creditsContent.textContent = CREDITS_TEXT;
+    creditsUI.hidden = false;
+
+    this.events.once('shutdown', () => {
+      creditsUI.hidden = true;
+    });
+  }
+
+  // Creates one text object per line, below each other in one container.
+  // Sets this.creditTextContainer and this.thanksText (the last line).
+  createCreditLines() {
     const bodyFontSize = 30 * this.scaleFactor;
-    const creditTextContainer = this.add.container(this.width / 2, this.height * 0.95);
+    this.creditTextContainer = this.add.container(this.width / 2, this.height * 0.95);
     let lineY = 0;
     let previousText = '';
     let addedBlankLine = false;
-    let thanksText;
 
-    const creditLines = creditText.trim().split('\n');
+    const creditLines = CREDITS_TEXT.trim().split('\n');
     creditLines.forEach((line, index) => {
       const text = line.trim();
 
+      // An empty line makes a gap, but only one gap per group and none right after a heading
       if (!text) {
         const nextText = creditLines
           .slice(index + 1)
           .map((nextLine) => nextLine.trim())
           .find(Boolean);
-        if (!addedBlankLine && previousText && !creditHeadings.includes(previousText)) {
-          lineY += bodyFontSize * (nextText === 'Thanks for playing!' ? 6 : 2);
+        if (!addedBlankLine && previousText && !CREDIT_HEADINGS.includes(previousText)) {
+          lineY += bodyFontSize * (nextText === LAST_LINE ? 6 : 2);
           addedBlankLine = true;
         }
         return;
       }
 
       addedBlankLine = false;
-      const fontSize =
-        text === 'SYBIT KART'
-          ? 100 * this.scaleFactor
-          : creditHeadings.includes(text)
-            ? 50 * this.scaleFactor
-            : bodyFontSize;
+      const fontSize = this.getCreditFontSize(text);
 
       const creditLine = this.add
         .text(0, lineY, text, {
@@ -162,16 +186,25 @@ Thanks for playing!
           align: 'center',
         })
         .setOrigin(0.5, 0);
-      creditTextContainer.add(creditLine);
-      if (text === 'Thanks for playing!') thanksText = creditLine;
+      this.creditTextContainer.add(creditLine);
+      if (text === LAST_LINE) this.thanksText = creditLine;
 
       lineY += fontSize * 1.2;
-      if (text === 'SYBIT KART') {
+      if (text === TITLE) {
         lineY += bodyFontSize * 3;
       }
       previousText = text;
     });
+  }
 
+  // The title is the biggest, headings are medium, names are small.
+  getCreditFontSize(text) {
+    if (text === TITLE) return 100 * this.scaleFactor;
+    if (CREDIT_HEADINGS.includes(text)) return 50 * this.scaleFactor;
+    return 30 * this.scaleFactor;
+  }
+
+  createReturnButton() {
     this.returnToMenu = () => {
       playMenuClick(this);
       const menuScene =
@@ -186,9 +219,15 @@ Thanks for playing!
       .setScale(0.1 * this.scaleFactor)
       .setOrigin(0.5)
       .on('pointerdown', this.returnToMenu);
+  }
+
+  // Scrolls the text up until the last line is in the middle of the screen,
+  // then goes back to the menu a moment later.
+  startScrolling() {
+    const thanksText = this.thanksText;
 
     this.scroll = this.tweens.add({
-      targets: creditTextContainer,
+      targets: this.creditTextContainer,
       y: this.height / 2 - thanksText.y - thanksText.displayHeight / 2,
 
       duration: 20000,
@@ -197,31 +236,24 @@ Thanks for playing!
         this.time.delayedCall(2500, this.returnToMenu);
       },
     });
+  }
 
-    const skipTextElement = this.add
+  // The blinking hint in the lower right corner
+  createPauseHint(pauseHint) {
+    this.pauseHintText = this.add
       .text(this.width - 40 * this.scaleFactor, this.height - 70 * this.scaleFactor, pauseHint, {
         fontSize: `${20 * this.scaleFactor}px`,
         fontFamily: 'Silkscreen',
         color: '#FEFEFE',
       })
       .setOrigin(1, 0);
-    this.pauseHintText = skipTextElement;
 
     this.tweens.add({
-      targets: skipTextElement,
+      targets: this.pauseHintText,
       alpha: 0.2,
       duration: 850,
       yoyo: true,
       repeat: -1,
-    });
-
-    // Joy-Con icons: Y next to the return button, X in the pause hint (positioned in update())
-    const promptSize = BUTTON_PROMPT_SIZE * this.scaleFactor;
-    this.backPrompt = addButtonPrompt(this, 'y', promptSize);
-    this.pausePrompt = addButtonPrompt(this, 'x', promptSize * 0.8);
-
-    this.events.once('shutdown', () => {
-      creditsUI.hidden = true;
     });
   }
 

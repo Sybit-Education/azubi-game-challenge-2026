@@ -1,26 +1,7 @@
-import Phaser from 'phaser';
+import ScrollingRoadImage from './ScrollingRoadImage.js';
 
-export default class Border extends Phaser.GameObjects.Image {
+export default class Border extends ScrollingRoadImage {
   constructor(scene, x, y) {
     super(scene, x, y, 'border');
-
-    scene.add.existing(this);
-    this.speed = 5;
-    this.setScale(scene.scale.height / this.height);
-    this.setDepth(-1);
-    this.setOrigin(0.5, 0);
-  }
-
-  move(delta) {
-    if (!this.scene?.scale) {
-      return;
-    }
-
-    const heightFactor = this.scene.scale.height / 1200; // speeds are tuned for 1200px height
-    this.y += (this.speed * heightFactor * delta) / 1000;
-
-    if (this.y >= this.scene.scale.height) {
-      this.y -= this.displayHeight * 2;
-    }
   }
 }

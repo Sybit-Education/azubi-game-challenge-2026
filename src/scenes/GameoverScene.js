@@ -20,6 +20,12 @@ import {
 } from '../utils/leaderboardSecurity.js';
 import { queueLeaderboardUpdate } from '../utils/leaderboardQueue.js';
 
+const BUTTON_SCALE = 0.4;
+const SELECTED_BUTTON_SCALE = 0.45;
+const STATS_FONT_SIZE = 30;
+// One coin sound is played for every 50 points.
+const POINTS_PER_COIN_SOUND = 50;
+
 function parseResultNumber(value) {
   const validType = typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
   const number = validType ? Number(value) : NaN;
@@ -27,6 +33,42 @@ function parseResultNumber(value) {
     throw new TypeError('Invalid game-over result');
   }
   return number;
+}
+
+/**
+ * Puts the player's result into the leaderboard list, if it is their best one so far.
+ * Returns the changed or new entry (not yet signed), or null if nothing changed.
+ */
+function upsertPlayerBest(leaderboard, name, playerDistance, playerScore, sessionToken, blind) {
+  const playerKey = (name || 'Unbekannt').trim() || 'Unbekannt';
+  const dist = Number(playerDistance) || 0;
+  const sc = Number(playerScore) || 0;
+
+  const existing = leaderboard.find(
+    (e) => (e.name ?? 'Unbekannt').trim().toLowerCase() === playerKey.toLowerCase(),
+  );
+
+  if (existing) {
+    // Tampered entries are replaced by the real run so they are never re-signed as-is
+    const isBetter =
+      dist > existing.distance || (dist === existing.distance && sc > existing.score);
+    if (!existing.isTampered && !isBetter) return null;
+    existing.distance = dist;
+    existing.score = sc;
+    existing.token = sessionToken;
+    existing.blind = blind;
+    return existing;
+  }
+
+  const newEntry = {
+    name: playerKey,
+    distance: dist,
+    score: sc,
+    token: sessionToken,
+    blind,
+  };
+  leaderboard.push(newEntry);
+  return newEntry;
 }
 
 export default class GameoverScene extends Phaser.Scene {
@@ -64,9 +106,10 @@ export default class GameoverScene extends Phaser.Scene {
     );
     this.load.image('gameover-score-text', 'assets/images/gameover-scene-assets/score.png');
     this.load.image('gameover-distance-text', 'assets/images/gameover-scene-assets/distance.png');
+    // The same background as the menu. It is already loaded when a race ends, so this costs no time.
     this.load.image(
-      'gameover-hintergrund',
-      'assets/images/gameover-scene-assets/game-over-hintergrund.png',
+      'homepage-hintergrund',
+      'assets/images/homepage/default-homepage/background.png',
     );
   }
 
@@ -79,49 +122,20 @@ export default class GameoverScene extends Phaser.Scene {
       const { entries: leaderboard, isTampered } = await loadLeaderboard();
       const sessionToken = createSessionToken();
 
-      /**
-       * Upserts the player's best result into the in-memory leaderboard array
-       * and returns the final entry object (not yet signed).
-       */
-      const upsertPlayerBest = (name, playerDistance, playerScore) => {
-        const playerKey = (name || 'Unbekannt').trim() || 'Unbekannt';
-        const dist = Number(playerDistance) || 0;
-        const sc = Number(playerScore) || 0;
-
-        const existing = leaderboard.find(
-          (e) => (e.name ?? 'Unbekannt').trim().toLowerCase() === playerKey.toLowerCase(),
-        );
-
-        if (existing) {
-          // Tampered entries are replaced by the real run so they are never re-signed as-is
-          const isBetter =
-            dist > existing.distance || (dist === existing.distance && sc > existing.score);
-          if (!existing.isTampered && !isBetter) return null;
-          existing.distance = dist;
-          existing.score = sc;
-          existing.token = sessionToken;
-          existing.blind = blind;
-          return existing;
-        }
-
-        const newEntry = {
-          name: playerKey,
-          distance: dist,
-          score: sc,
-          token: sessionToken,
-          blind,
-        };
-        leaderboard.push(newEntry);
-        return newEntry;
-      };
-
       const toSign = [];
 
-      const p1Entry = upsertPlayerBest(player1, distance, score);
+      const p1Entry = upsertPlayerBest(leaderboard, player1, distance, score, sessionToken, blind);
       if (p1Entry) toSign.push(p1Entry);
 
       if (isMultiplayer) {
-        const p2Entry = upsertPlayerBest(player2, distance2, score2);
+        const p2Entry = upsertPlayerBest(
+          leaderboard,
+          player2,
+          distance2,
+          score2,
+          sessionToken,
+          blind,
+        );
         if (p2Entry) toSign.push(p2Entry);
       }
 
@@ -151,262 +165,21 @@ export default class GameoverScene extends Phaser.Scene {
     // Setup input manager
     this.InputManager.create();
 
-    // Gets elements by id
-    const gameOverUi = document.getElementById('game-over-ui');
-    const finalScore = document.getElementById('final-score');
-    const distance = document.getElementById('final-distance');
-    const retryGame = document.getElementById('retry');
-    const backToHomeScreen = document.getElementById('back-to-home');
+    const winner = this.getWinner();
 
-    // Makes ui visable
-    gameOverUi.hidden = false;
-
-    // Fill in data
-    const firstDistance = this.distance.toFixed(2);
-    const secondDistance = this.isMultiplayer ? this.distance2.toFixed(2) : null;
-    const comparison = this.isMultiplayer
-      ? this.distance - this.distance2 || this.score - this.score2
-      : 0;
-    const winner = comparison > 0 ? 1 : comparison < 0 ? 2 : 0;
-    const resultHeading = this.isMultiplayer
-      ? winner === 0
-        ? 'Draw'
-        : `Player ${winner} wins`
-      : 'Game over';
-    document.getElementById('game-over-title').textContent = resultHeading;
-    finalScore.textContent = this.score;
-    distance.textContent = firstDistance;
-    if (this.isMultiplayer) {
-      finalScore.textContent = `player 1: ${this.score}, player 2: ${this.score2}`;
-      distance.textContent = `player 1: ${firstDistance}, player 2: ${secondDistance}`;
-    }
-
-    const totalScore = (this.score ?? 0) + (this.isMultiplayer ? (this.score2 ?? 0) : 0);
-
-    const coinCount = Math.floor(totalScore / 50);
-
-    if (coinCount > 0) {
-      const countingSound = this.sound.add('collect-coin', {
-        volume: 0.3,
-        rate: 10,
-      });
-
-      let remainingCoins = coinCount;
-
-      const playNextCoin = () => {
-        if (remainingCoins === 0) return;
-
-        remainingCoins -= 1;
-        countingSound.play();
-      };
-
-      countingSound.on('complete', playNextCoin);
-
-      this.events.once('shutdown', () => {
-        countingSound.off('complete', playNextCoin);
-        countingSound.destroy();
-      });
-
-      playNextCoin();
-    }
-
-    // Retry function
-    const retryFunction = () => {
-      playMenuClick(this);
-      this.scene.start('GameScene', {
-        isMultiplayer: this.isMultiplayer,
-      });
-    };
-
-    // Back to home function
-    const backToHomeFunction = () => {
-      playMenuClick(this);
-      this.InputManager?.rumbleBack();
-      this.scene.start(
-        this.registry.get('gameMode') === 'christmas' ? 'ChristmasScene' : 'MenuScene',
-      );
-    };
-
-    // Register listener
-    retryGame.addEventListener('click', retryFunction);
-    backToHomeScreen.addEventListener('click', backToHomeFunction);
-    preserveNativeKeyboard(this, retryGame);
-    preserveNativeKeyboard(this, backToHomeScreen);
-
-    // Auto focus retry button
-    retryGame.focus();
-
-    // Shutdown listener
-    this.events.once('shutdown', () => {
-      retryGame.removeEventListener('click', retryFunction);
-      backToHomeScreen.removeEventListener('click', backToHomeFunction);
-
-      // Hides ui
-      gameOverUi.hidden = true;
-    });
-
-    // Wrapper variables
-    this.width = this.scale.width;
-    this.height = this.scale.height;
+    this.showResultForScreenReaders(winner);
+    this.playCoinCountSound();
+    this.connectHtmlButtons();
 
     // Background
     this.background = this.add
       .image(this.width / 2, this.height / 2, 'homepage-hintergrund')
       .setDisplaySize(this.scale.width, this.scale.height);
 
-    // Style for stats
-    const statsStyle = {
-      fontSize: `${30 * this.scaleFactor}px`,
-      fontFamily: 'Silkscreen',
-    };
-
-    // Header
-
-    if (this.isMultiplayer) {
-      if (winner) {
-        this.title = this.add.image(this.width / 2, this.height / 3, `p${winner}-won-logo`);
-      } else {
-        this.title = this.add
-          .text(this.width / 2, this.height / 3, 'DRAW', {
-            fontFamily: 'Silkscreen',
-            fontSize: '100px',
-            color: '#ffffff',
-            stroke: '#000000',
-            strokeThickness: 6,
-          })
-          .setOrigin(0.5);
-      }
-    }
-
-    if (!this.isMultiplayer) {
-      this.title = this.add
-        .image(this.width / 2, this.height / 3, 'gameover-title')
-        .setOrigin(0.5)
-        .setScale(0.6);
-    }
-
-    // the won logos have scale 1, gameover-title has 0.6
-    this.titleScale = this.isMultiplayer ? 1 : 0.6;
-
-    // Distance text
-    this.distanceLabel = this.add
-      .image(this.width / 1.9, this.height / 5, 'gameover-distance-text')
-      .setOrigin(0.5)
-      .setScale(0.4);
-
-    // Distance display
-    this.distanceText = this.add
-      .text(this.width / 1.67, this.height / 2.2, ` ${firstDistance} Km`, statsStyle)
-      .setOrigin(0.5);
-
-    // Score text
-    this.scoreLabel = this.add
-      .image(this.width / 2.7, this.height / 2.2, 'gameover-score-text')
-      .setOrigin(0.5)
-      .setScale(0.4);
-
-    // Score display
-    this.scoreText = this.add
-      .text(this.width / 2.31, this.height / 2.2, `${this.score} Pts`, statsStyle)
-      .setOrigin(0.5);
-
-    //in multiplayer: top line is player 1, below is player 2
-    if (this.isMultiplayer) {
-      this.p1Label = this.add
-        .text(this.width / 4, this.height / 2.2, 'P1', statsStyle)
-        .setOrigin(0.5);
-      this.p2Label = this.add
-        .text(this.width / 4, this.height / 2.2 + 40, 'P2', statsStyle)
-        .setOrigin(0.5);
-
-      // Points text
-      this.scoreText2 = this.add
-        .text(this.width / 2.31, this.height / 2.2 + 40, `${this.score2} Pts`, statsStyle)
-        .setOrigin(0.5);
-
-      // Distance text
-      this.distanceText2 = this.add
-        .text(this.width / 1.67, this.height / 2.2 + 40, ` ${secondDistance} Km`, statsStyle)
-        .setOrigin(0.5);
-    }
-
-    // Play again button
-    this.playAgainButton = this.add
-      .image(this.width / 2, this.height / 1.8, 'gameover-play-again')
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true })
-      .setScale(0.4);
-
-    // Home page button
-    this.lobbyButton = this.add
-      .image(this.width / 2, this.height / 1.5, 'gameover-menu-btn')
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true })
-      .setScale(0.4);
-
-    // Creates html hovers
-    positionAccessibleControls(this, [
-      [retryGame, this.playAgainButton],
-      [backToHomeScreen, this.lobbyButton],
-    ]);
-
-    // Hover state for buttons
-
-    this.playAgainButton.on('pointerover', () => {
-      this.selectButton(this.playAgainButton);
-    });
-
-    this.playAgainButton.on('pointerout', () => {
-      this.deselectButton(this.playAgainButton);
-    });
-
-    this.lobbyButton.on('pointerover', () => {
-      this.selectButton(this.lobbyButton);
-    });
-
-    this.lobbyButton.on('pointerout', () => {
-      this.deselectButton(this.lobbyButton);
-    });
-
-    // Click events
-    this.scaleFactor = Math.min(this.scale.width / 1920, this.scale.height / 1080);
-    this.playAgainButton.on('pointerdown', retryFunction);
-    this.lobbyButton.on('pointerdown', backToHomeFunction);
-    bindMenuFocusSounds(this, ['retry', 'back-to-home']);
-    this.selectButton = (button) => {
-      this.tweens.add({
-        targets: button,
-        scale: 0.45 * this.scaleFactor,
-        duration: 100,
-      });
-    };
-
-    this.deselectButton = (button) => {
-      this.tweens.add({
-        targets: button,
-        scale: 0.4 * this.scaleFactor,
-        duration: 100,
-      });
-    };
-
-    // Menu button array and selected index
-    this.Buttons = [
-      {
-        button: this.playAgainButton,
-        action: retryFunction,
-      },
-      {
-        button: this.lobbyButton,
-        action: backToHomeFunction,
-      },
-    ];
-
-    this.selectedIndex = 0;
-
-    this.selectButton(this.Buttons[0].button);
-
-    // Outline showing where the controller is (drawn in update())
-    this.selectionOutline = createSelectionOutline(this);
+    this.createTitle(winner);
+    this.createStats();
+    this.createButtons();
+    this.createControllerMenu();
 
     this.resize({
       width: this.scale.width,
@@ -418,6 +191,270 @@ export default class GameoverScene extends Phaser.Scene {
       this.scale.off('resize', this.resize, this);
     });
 
+    this.saveResultInBackground();
+  }
+
+  // 1 or 2 for the player who won, 0 for a draw (and always 0 with one player).
+  // The longer distance wins; with the same distance the higher score wins.
+  getWinner() {
+    if (!this.isMultiplayer) return 0;
+
+    const comparison = this.distance - this.distance2 || this.score - this.score2;
+    if (comparison > 0) return 1;
+    if (comparison < 0) return 2;
+    return 0;
+  }
+
+  // Fills the hidden HTML page, which is what a screen reader reads out.
+  showResultForScreenReaders(winner) {
+    const finalScore = document.getElementById('final-score');
+    const distance = document.getElementById('final-distance');
+
+    let resultHeading = 'Game over';
+    if (this.isMultiplayer) {
+      resultHeading = winner === 0 ? 'Draw' : `Player ${winner} wins`;
+    }
+
+    document.getElementById('game-over-ui').hidden = false;
+    document.getElementById('game-over-title').textContent = resultHeading;
+
+    if (this.isMultiplayer) {
+      const firstDistance = this.distance.toFixed(2);
+      const secondDistance = this.distance2.toFixed(2);
+      finalScore.textContent = `player 1: ${this.score}, player 2: ${this.score2}`;
+      distance.textContent = `player 1: ${firstDistance}, player 2: ${secondDistance}`;
+    } else {
+      finalScore.textContent = this.score;
+      distance.textContent = this.distance.toFixed(2);
+    }
+  }
+
+  // Counts the points with coin sounds, one after the other.
+  playCoinCountSound() {
+    const totalScore = (this.score ?? 0) + (this.isMultiplayer ? (this.score2 ?? 0) : 0);
+    const coinCount = Math.floor(totalScore / POINTS_PER_COIN_SOUND);
+
+    if (coinCount === 0) return;
+
+    const countingSound = this.sound.add('collect-coin', {
+      volume: 0.3,
+      rate: 10,
+    });
+
+    let remainingCoins = coinCount;
+
+    const playNextCoin = () => {
+      if (remainingCoins === 0) return;
+
+      remainingCoins -= 1;
+      countingSound.play();
+    };
+
+    countingSound.on('complete', playNextCoin);
+
+    this.events.once('shutdown', () => {
+      countingSound.off('complete', playNextCoin);
+      countingSound.destroy();
+    });
+
+    playNextCoin();
+  }
+
+  playAgain() {
+    playMenuClick(this);
+    this.scene.start('GameScene', {
+      isMultiplayer: this.isMultiplayer,
+    });
+  }
+
+  backToMenu() {
+    playMenuClick(this);
+    this.InputManager?.rumbleBack();
+    this.scene.start(
+      this.registry.get('gameMode') === 'christmas' ? 'ChristmasScene' : 'MenuScene',
+    );
+  }
+
+  // The hidden HTML buttons make the two buttons usable with the keyboard and a screen reader.
+  connectHtmlButtons() {
+    const gameOverUi = document.getElementById('game-over-ui');
+    this.retryHtmlButton = document.getElementById('retry');
+    this.homeHtmlButton = document.getElementById('back-to-home');
+
+    const playAgain = () => this.playAgain();
+    const backToMenu = () => this.backToMenu();
+
+    // Register listener
+    this.retryHtmlButton.addEventListener('click', playAgain);
+    this.homeHtmlButton.addEventListener('click', backToMenu);
+    preserveNativeKeyboard(this, this.retryHtmlButton);
+    preserveNativeKeyboard(this, this.homeHtmlButton);
+
+    // Auto focus retry button
+    this.retryHtmlButton.focus();
+
+    // Shutdown listener
+    this.events.once('shutdown', () => {
+      this.retryHtmlButton.removeEventListener('click', playAgain);
+      this.homeHtmlButton.removeEventListener('click', backToMenu);
+
+      // Hides ui
+      gameOverUi.hidden = true;
+    });
+  }
+
+  // "Player 1 won" / "Player 2 won" / "DRAW" with two players, otherwise "Game over"
+  createTitle(winner) {
+    if (!this.isMultiplayer) {
+      this.title = this.add
+        .image(this.width / 2, this.height / 3, 'gameover-title')
+        .setOrigin(0.5)
+        .setScale(0.6);
+    } else if (winner) {
+      this.title = this.add.image(this.width / 2, this.height / 3, `p${winner}-won-logo`);
+    } else {
+      this.title = this.add
+        .text(this.width / 2, this.height / 3, 'DRAW', {
+          fontFamily: 'Silkscreen',
+          fontSize: '100px',
+          color: '#ffffff',
+          stroke: '#000000',
+          strokeThickness: 6,
+        })
+        .setOrigin(0.5);
+    }
+
+    // the won logos have scale 1, gameover-title has 0.6
+    this.titleScale = this.isMultiplayer ? 1 : 0.6;
+  }
+
+  // Distance and score of every player. resize() puts them in their final place.
+  createStats() {
+    // Style for stats
+    const statsStyle = {
+      fontSize: `${STATS_FONT_SIZE * this.scaleFactor}px`,
+      fontFamily: 'Silkscreen',
+    };
+    const statsY = this.height / 2.2;
+
+    // Distance text
+    this.distanceLabel = this.add
+      .image(this.width / 1.9, this.height / 5, 'gameover-distance-text')
+      .setOrigin(0.5)
+      .setScale(0.4);
+
+    // Distance display
+    this.distanceText = this.add
+      .text(this.width / 1.67, statsY, ` ${this.distance.toFixed(2)} Km`, statsStyle)
+      .setOrigin(0.5);
+
+    // Score text
+    this.scoreLabel = this.add
+      .image(this.width / 2.7, statsY, 'gameover-score-text')
+      .setOrigin(0.5)
+      .setScale(0.4);
+
+    // Score display
+    this.scoreText = this.add
+      .text(this.width / 2.31, statsY, `${this.score} Pts`, statsStyle)
+      .setOrigin(0.5);
+
+    //in multiplayer: top line is player 1, below is player 2
+    if (this.isMultiplayer) {
+      this.p1Label = this.add.text(this.width / 4, statsY, 'P1', statsStyle).setOrigin(0.5);
+      this.p2Label = this.add.text(this.width / 4, statsY + 40, 'P2', statsStyle).setOrigin(0.5);
+
+      // Points text
+      this.scoreText2 = this.add
+        .text(this.width / 2.31, statsY + 40, `${this.score2} Pts`, statsStyle)
+        .setOrigin(0.5);
+
+      // Distance text
+      this.distanceText2 = this.add
+        .text(this.width / 1.67, statsY + 40, ` ${this.distance2.toFixed(2)} Km`, statsStyle)
+        .setOrigin(0.5);
+    }
+  }
+
+  createButtons() {
+    // Play again button
+    this.playAgainButton = this.addButton(this.height / 1.8, 'gameover-play-again');
+
+    // Home page button
+    this.lobbyButton = this.addButton(this.height / 1.5, 'gameover-menu-btn');
+
+    // Creates html hovers
+    positionAccessibleControls(this, [
+      [this.retryHtmlButton, this.playAgainButton],
+      [this.homeHtmlButton, this.lobbyButton],
+    ]);
+
+    // Click events
+    this.playAgainButton.on('pointerdown', this.playAgain, this);
+    this.lobbyButton.on('pointerdown', this.backToMenu, this);
+    bindMenuFocusSounds(this, ['retry', 'back-to-home']);
+  }
+
+  // A button in the middle of the screen that grows while the mouse is over it.
+  addButton(y, texture) {
+    const button = this.add
+      .image(this.width / 2, y, texture)
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true })
+      .setScale(BUTTON_SCALE);
+
+    button.on('pointerover', () => {
+      this.selectButton(button);
+    });
+
+    button.on('pointerout', () => {
+      this.deselectButton(button);
+    });
+
+    return button;
+  }
+
+  selectButton(button) {
+    this.tweens.add({
+      targets: button,
+      scale: SELECTED_BUTTON_SCALE * this.scaleFactor,
+      duration: 100,
+    });
+  }
+
+  deselectButton(button) {
+    this.tweens.add({
+      targets: button,
+      scale: BUTTON_SCALE * this.scaleFactor,
+      duration: 100,
+    });
+  }
+
+  // The buttons in the order the controller walks through them.
+  createControllerMenu() {
+    // Menu button array and selected index
+    this.Buttons = [
+      {
+        button: this.playAgainButton,
+        action: () => this.playAgain(),
+      },
+      {
+        button: this.lobbyButton,
+        action: () => this.backToMenu(),
+      },
+    ];
+
+    this.selectedIndex = 0;
+
+    this.selectButton(this.Buttons[0].button);
+
+    // Outline showing where the controller is (drawn in update())
+    this.selectionOutline = createSelectionOutline(this);
+  }
+
+  // Saves the result while the player can already use the buttons.
+  // If saving fails, a message is shown instead of blocking the scene.
+  saveResultInBackground() {
     let active = true;
     this.events.once('shutdown', () => {
       active = false;
@@ -458,46 +495,31 @@ export default class GameoverScene extends Phaser.Scene {
     this._previousDown = down;
     this._hasReadVerticalInput = true;
 
-    if (upPressed) {
-      this.deselectButton(
-        this.Buttons[this.selectedIndex].button,
-        this.Buttons[this.selectedIndex].y,
-      );
-
-      this.selectedIndex--;
-
-      if (this.selectedIndex < 0) {
-        this.selectedIndex = this.Buttons.length - 1;
-      }
-
-      this.selectButton(
-        this.Buttons[this.selectedIndex].button,
-        this.Buttons[this.selectedIndex].y,
-      );
-    }
-    if (downPressed) {
-      this.deselectButton(
-        this.Buttons[this.selectedIndex].button,
-        this.Buttons[this.selectedIndex].y,
-      );
-
-      this.selectedIndex++;
-
-      if (this.selectedIndex >= this.Buttons.length) {
-        this.selectedIndex = 0;
-      }
-
-      this.selectButton(
-        this.Buttons[this.selectedIndex].button,
-        this.Buttons[this.selectedIndex].y,
-      );
-    }
+    if (upPressed) this.moveSelection(-1);
+    if (downPressed) this.moveSelection(1);
     if (upPressed || downPressed) menuMoveFeedback(this);
+
     if (controls.button3 && !this.InputManager.keys.select.isDown) {
       this.Buttons[this.selectedIndex].action?.();
     } else if (controls.button4) {
       this.Buttons[1].action?.();
     }
+  }
+
+  // step -1 selects the button above, step 1 the button below. At the ends it wraps around.
+  moveSelection(step) {
+    this.deselectButton(this.Buttons[this.selectedIndex].button);
+
+    this.selectedIndex += step;
+
+    if (this.selectedIndex < 0) {
+      this.selectedIndex = this.Buttons.length - 1;
+    }
+    if (this.selectedIndex >= this.Buttons.length) {
+      this.selectedIndex = 0;
+    }
+
+    this.selectButton(this.Buttons[this.selectedIndex].button);
   }
 
   resize(gameSize) {

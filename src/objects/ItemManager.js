@@ -1,8 +1,15 @@
 import Phaser from 'phaser';
 import InputManager from './InputManager.js';
+import { smoothingShare } from '../utils/smoothing.js';
 
 const MAGNET_DURATION_MS = 10000;
 const MAGNET_RANGE = 600;
+// A coin in range comes 10 % closer to the car every 16 milliseconds.
+const MAGNET_PULL = 0.1;
+const MAGNET_PULL_STEP_MS = 16;
+const SIZE_CHANGE_DURATION_MS = 10000; // how long a car stays shrunk or grown
+const SLIDE_DURATION_MS = 1250; // how long a car slides to the next lane on ice or oil
+const SLIDE_LOCK_MS = 1500; // how long ice or oil lock the steering
 
 export default class ItemManager {
   constructor(scene) {
@@ -67,13 +74,15 @@ export default class ItemManager {
   }
 
   removeOldPowerupTimer(texture, player) {
-    const list = player === 1 ? this.scene.hud.activePowerupsP1 : this.scene.hud.activePowerupsP2;
+    const list = this.scene.hud.getPowerupList(player);
 
     const index = list.findIndex((powerup) => powerup.type === texture);
 
     if (index !== -1) {
       const oldPowerup = list[index];
 
+      // Otherwise the timer tween keeps drawing on the destroyed overlay.
+      oldPowerup.tween?.stop();
       oldPowerup.icon.destroy();
       oldPowerup.overlay.destroy();
 
@@ -86,8 +95,11 @@ export default class ItemManager {
     return player === 1 ? this.scene.car : this.scene.secondCar;
   }
 
+  getPlayerNumber(car) {
+    return car === this.scene.secondCar ? 2 : 1;
+  }
+
   itemShrink(player) {
-    console.log('shrink');
     const texture = 'shrink';
     const playerNumber = player === 1 ? 1 : 2;
     const car = this.getPlayerCar(player);
@@ -95,7 +107,7 @@ export default class ItemManager {
 
     this.removeOldPowerupTimer(texture, player);
 
-    this.scene.hud.showPowerupTimer(texture, 10000, 0.1, player);
+    this.scene.hud.showPowerupTimer(texture, SIZE_CHANGE_DURATION_MS, 0.1, player);
 
     if (car.growTimer) {
       car.growTimer.remove();
@@ -110,7 +122,7 @@ export default class ItemManager {
     this.animateCarScale(car, this.originScale * 0.5);
     this.scene.sound.play('change-size', { volume: 0.3 });
 
-    car.shrinkTimer = this.scene.time.delayedCall(10100, () => {
+    car.shrinkTimer = this.scene.time.delayedCall(SIZE_CHANGE_DURATION_MS, () => {
       this.animateCarScale(car, this.originScale);
       this.scene.sound.play('restore-size', { volume: 0.3 });
       car.shrinkTimer = null;
@@ -119,7 +131,6 @@ export default class ItemManager {
   }
 
   itemGrow(player) {
-    console.log('grow');
     const texture = 'grow';
     const playerNumber = player === 1 ? 1 : 2;
     const car = this.getPlayerCar(player);
@@ -127,7 +138,7 @@ export default class ItemManager {
 
     this.removeOldPowerupTimer(texture, player);
 
-    this.scene.hud.showPowerupTimer(texture, 10000, 0.04, player);
+    this.scene.hud.showPowerupTimer(texture, SIZE_CHANGE_DURATION_MS, 0.04, player);
 
     if (car.shrinkTimer) {
       car.shrinkTimer.remove();
@@ -142,7 +153,7 @@ export default class ItemManager {
     this.animateCarScale(car, this.originScale * 1.5);
     this.scene.sound.play('change-size', { volume: 0.3 });
 
-    car.growTimer = this.scene.time.delayedCall(10000, () => {
+    car.growTimer = this.scene.time.delayedCall(SIZE_CHANGE_DURATION_MS, () => {
       this.animateCarScale(car, this.originScale);
       this.scene.sound.play('restore-size', { volume: 0.3 });
       car.growTimer = null;
@@ -151,7 +162,6 @@ export default class ItemManager {
   }
 
   itemExtraLife(player) {
-    console.log('extralife collected');
     this.scene.hud.displayExtraLife(player);
     this.scene.sound.play('collect-extra-life', { volume: 0.3 });
 
@@ -183,9 +193,6 @@ export default class ItemManager {
       this[`invulnerableCar${playerNumber}`] = false;
       car.clearTint();
     });
-
-    console.log('extra life used');
-    return;
   }
 
   itemShield(player) {
@@ -266,35 +273,33 @@ export default class ItemManager {
     this.scene.sound.play('collect-magnet', { volume: 0.3 });
 
     const timerKey = player === 1 ? 'magnetTimerP1' : 'magnetTimerP2';
-    const eventKey = player === 1 ? 'magnetEventP1' : 'magnetEventP2';
 
     this[timerKey]?.remove();
-    this[eventKey]?.remove();
 
+    // While this is true, updateMagnets pulls the coins towards the car every frame.
     car.magnetActive = true;
-
-    this[eventKey] = this.scene.time.addEvent({
-      delay: 16,
-      loop: true,
-      callback: () => {
-        if (!car.active || car.dead) {
-          return;
-        }
-        this.updateMagnet(car);
-      },
-    });
 
     this[timerKey] = this.scene.time.delayedCall(MAGNET_DURATION_MS, () => {
       car.magnetActive = false;
-      this[eventKey]?.remove();
-      this[eventKey] = null;
       this[timerKey] = null;
     });
 
     return true;
   }
 
-  updateMagnet(car) {
+  // Called every frame (see GameSceneFrame.js).
+  updateMagnets(delta) {
+    for (const car of [this.scene.car, this.scene.secondCar]) {
+      if (!car || !car.magnetActive || !car.active || car.dead) continue;
+
+      this.updateMagnet(car, delta);
+    }
+  }
+
+  updateMagnet(car, delta) {
+    // The pull depends on the length of the frame, so it looks the same on every monitor.
+    const pull = smoothingShare(MAGNET_PULL, MAGNET_PULL_STEP_MS, delta);
+
     for (const object of this.scene.roadObjects) {
       if (!object.active || object.texture?.key !== 'coin') {
         continue;
@@ -303,8 +308,8 @@ export default class ItemManager {
       const distance = Phaser.Math.Distance.Between(car.x, car.y, object.x, object.y);
 
       if (distance < MAGNET_RANGE) {
-        object.x += (car.x - object.x) * 0.1;
-        object.y += (car.y - object.y) * 0.1;
+        object.x += (car.x - object.x) * pull;
+        object.y += (car.y - object.y) * pull;
       }
     }
   }
@@ -321,7 +326,7 @@ export default class ItemManager {
       return;
     }
 
-    const player = car === this.scene.secondCar ? 2 : 1;
+    const player = this.getPlayerNumber(car);
     const playerNumber = player === 1 ? 1 : 2;
 
     if (this[`invulnerableCar${playerNumber}`]) {
@@ -340,8 +345,6 @@ export default class ItemManager {
   }
 
   itemNausea() {
-    console.log('Nausea');
-
     if (this.nauseaTweenActive) {
       this.nauseaCount++;
       return;
@@ -433,19 +436,10 @@ export default class ItemManager {
     }
   }
 
-  iceEffect(car) {
-    if (car.iceTriggered) {
-      return;
-    }
-
-    car.inputLocked = true;
-    car.iceTriggered = true;
-
-    console.log('ice!');
-
-    let direction = Phaser.Math.Between(0, 1) ? 1 : -1;
-
-    let targetLane = Phaser.Math.Clamp(car.currentLane + direction, -1, car.lanes.length);
+  // Ice and oil push the car one lane to the left or right (random).
+  slideToRandomSide(car) {
+    const direction = Phaser.Math.Between(0, 1) ? 1 : -1;
+    const targetLane = Phaser.Math.Clamp(car.currentLane + direction, -1, car.lanes.length);
 
     // lane -1 or 4 doesn't exist, so the car slides into the wall instead
     // bumpWall blocks lane changes on its own until the car is back, so no input lock needed
@@ -461,11 +455,22 @@ export default class ItemManager {
       this.scene.tweens.add({
         targets: car,
         x: car.lanes[targetLane],
-        duration: 1250,
+        duration: SLIDE_DURATION_MS,
       });
     }
+  }
 
-    this.scene.time.delayedCall(1500, () => {
+  iceEffect(car) {
+    if (car.iceTriggered) {
+      return;
+    }
+
+    car.inputLocked = true;
+    car.iceTriggered = true;
+
+    this.slideToRandomSide(car);
+
+    this.scene.time.delayedCall(SLIDE_LOCK_MS, () => {
       car.iceTriggered = false;
       car.inputLocked = false;
     });
@@ -478,33 +483,11 @@ export default class ItemManager {
 
     car.oilTriggered = true;
     car.inputLocked = true;
-    this.inputManager.rumbleEffect(car === this.scene.secondCar ? 2 : 1, 'oil');
+    this.inputManager.rumbleEffect(this.getPlayerNumber(car), 'oil');
 
-    console.log('oil!');
+    this.slideToRandomSide(car);
 
-    let direction = Phaser.Math.Between(0, 1) ? 1 : -1;
-
-    let targetLane = Phaser.Math.Clamp(car.currentLane + direction, -1, car.lanes.length);
-
-    // lane -1 or 4 doesn't exist, so the car slides into the wall instead
-    // bumpWall blocks lane changes on its own until the car is back, so no input lock needed
-    if (targetLane === -1) {
-      car.inputLocked = false;
-      car.bumpWall('left');
-    } else if (targetLane === car.lanes.length) {
-      car.inputLocked = false;
-      car.bumpWall('right');
-    } else {
-      car.currentLane = targetLane;
-
-      this.scene.tweens.add({
-        targets: car,
-        x: car.lanes[targetLane],
-        duration: 1250,
-      });
-    }
-
-    this.scene.time.delayedCall(1500, () => {
+    this.scene.time.delayedCall(SLIDE_LOCK_MS, () => {
       car.oilTriggered = false;
       car.inputLocked = false;
     });
@@ -514,17 +497,11 @@ export default class ItemManager {
     const playerNumber = player === 1 ? 1 : 2;
     const budgetKey = `coinBudgetPlayer${playerNumber}`;
     this[budgetKey] += multiplier;
-    console.log(`Spieler${playerNumber} has collected ${this[budgetKey]} Coins`);
-    console.log('multiplier: ' + multiplier);
   }
 
   multiplyCoins(car, item) {
     const texture = 'coinMultiplier';
-    let player = 1;
-
-    if (car === this.scene.secondCar) {
-      player = 2;
-    }
+    const player = this.getPlayerNumber(car);
 
     this.removeOldPowerupTimer(texture, player);
     this.inputManager.rumbleEffect(player, 'coinMultiplier');
@@ -532,8 +509,6 @@ export default class ItemManager {
     this.scene.sound.play('coin-multiplier-picked-up', {
       volume: player === 1 ? 0.6 : 0.3,
     });
-
-    console.log('Multiplier enabled');
 
     this.scene.hud.showPowerupTimer(texture, 10000, 0.03, player);
 
@@ -544,8 +519,6 @@ export default class ItemManager {
     car.multiplierTimer = this.scene.time.delayedCall(10000, () => {
       car.coinMultiplier = 1;
       car.multiplierTimer = null;
-
-      console.log('Multiplier disabled');
     });
 
     item.destroy();

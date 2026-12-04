@@ -1,5 +1,18 @@
 import Phaser from 'phaser';
 
+import { ROAD_BASE_SPEED, ROAD_MAX_SPEED } from '../settings/roadConstants.js';
+import { FRAME_MS_AT_60_FPS, smoothingShare } from '../utils/smoothing.js';
+
+// The shown speed moves 5 % closer to the real speed per frame (at 60 frames per second),
+// so the needle and the number don't jump.
+const SPEEDOMETER_SMOOTHING = 0.05;
+
+// Depths: a bigger number is drawn on top.
+const STATS_BACKGROUND_DEPTH = 4;
+const STATS_TEXT_DEPTH = 5;
+const DEATH_TEXT_DEPTH = 500;
+const SPEEDOMETER_DEPTH = 10000;
+
 export default class HUD {
   constructor(scene, car, secondCar = null) {
     this.car = car;
@@ -7,6 +20,7 @@ export default class HUD {
     this.scaleFactor = Math.min(scene.scale.width / 1920, scene.scale.height / 1080);
     this.scene = scene;
     const margin = 20 * this.scaleFactor;
+    const rightEdge = scene.scale.width - margin;
     this.statsFrame = scene.add.graphics();
     this.statsFrame2 = scene.add.graphics();
     this.activePowerupsP1 = [];
@@ -15,183 +29,39 @@ export default class HUD {
     this.extraLifePowerupP2 = null;
 
     // Player 1 (top-left)
-    this.distanceText = scene.add
-      .text(margin, margin, '', {
-        fontFamily: 'Silkscreen',
-        fontSize: `${30 * this.scaleFactor}px`,
-      })
-      .setOrigin(0, 0)
-      .setDepth(5);
-
-    this.scoreText = scene.add
-      .text(margin, margin + 40 * this.scaleFactor, '', {
-        fontFamily: 'Silkscreen',
-        fontSize: `${30 * this.scaleFactor}px`,
-      })
-      .setOrigin(0, 0)
-      .setDepth(5);
-
-    this.death = scene.add
-      .text(margin, margin, '', {
-        fontFamily: 'Tiny5',
-        fontSize: `${150 * this.scaleFactor}px`,
-      })
-      .setOrigin(0, 0)
-      .setDepth(500)
-      .setText('DEAD')
-      .setColor('red')
-      .setStroke('black', 10)
-      .setRotation(0.1)
-      .setAlpha(0.6)
-      .setVisible(false);
-
-    this.speedoMeter = scene.add
-      .image(this.scene.scale.width - 0 * this.scaleFactor, 0 * this.scaleFactor, 'speedometer')
-      .setScale(1.15 * this.scaleFactor)
-      .setOrigin(0, 1)
-      .setDepth(10000)
-      .setFlipX(true);
+    this.distanceText = this.addStatsText(margin, margin, 0);
+    this.scoreText = this.addStatsText(margin, margin + 40 * this.scaleFactor, 0);
+    this.death = this.addDeathText(margin);
 
     // Speedometer (bottom-left)
-    const padding = 15 * this.scaleFactor;
-    this.speedoMeter.setPosition(padding, this.scene.scale.height - padding);
-
-    this.speedoMeterPointer = scene.add
-      .image(
-        this.speedoMeter.x + this.speedoMeter.displayWidth / 2,
-        this.speedoMeter.y,
-        'speedometer-pointer',
-      )
-      .setScale(0.55 * this.scaleFactor)
-      .setOrigin(0.43, 0.5)
-      .setDepth(10001)
-      .setTint(0xffffff)
-      .setTintMode(Phaser.TintModes.FILL);
-    this.speedoMeterPointer.y -= this.speedoMeterPointer.displayHeight * 0.3;
-
-    this.speedText = scene.add
-      .text(
-        this.speedoMeter.x + this.speedoMeter.displayWidth / 2,
-        this.speedoMeter.y - this.speedoMeter.displayHeight - 10 * this.scaleFactor,
-        '60 km/h',
-        {
-          fontFamily: 'Silkscreen',
-          fontSize: `${40 * this.scaleFactor}px`,
-        },
-      )
-      .setOrigin(0.5, 1)
-      .setDepth(10001);
-
-    const boxX = this.speedoMeter.x - padding;
-    const boxY = this.speedText.y - this.speedText.displayHeight - 5 * this.scaleFactor;
-    const boxWidth = this.speedoMeter.displayWidth + padding * 2;
-    const boxHeight = this.scene.scale.height - boxY;
-
-    this.speedoMeterBackground = scene.add.graphics().setDepth(9999);
-    this.speedoMeterBackground.fillStyle(0x000000, 0.85);
-    this.speedoMeterBackground.fillRect(boxX, boxY, boxWidth, boxHeight);
-    this.speedoMeterBackground.lineStyle(10, 0x000000, 1);
-    this.speedoMeterBackground.strokeRect(boxX, boxY, boxWidth, boxHeight);
+    const speedometer = this.createSpeedometer('left');
+    this.speedoMeter = speedometer.dial;
+    this.speedoMeterPointer = speedometer.pointer;
+    this.speedText = speedometer.text;
+    this.speedoMeterBackground = speedometer.background;
     this.shownKmh = 60;
+
     // Player 2 (top-right)
     if (this.secondCar) {
-      this.distanceText2 = scene.add
-        .text(scene.scale.width - margin, margin, '', {
-          fontFamily: 'Silkscreen',
-          fontSize: `${30 * this.scaleFactor}px`,
-        })
-        .setOrigin(1, 0)
-        .setDepth(5);
+      this.distanceText2 = this.addStatsText(rightEdge, margin, 1);
+      this.scoreText2 = this.addStatsText(rightEdge, margin + 40 * this.scaleFactor, 1);
 
-      this.scoreText2 = scene.add
-        .text(scene.scale.width - margin, margin + 40 * this.scaleFactor, '', {
-          fontFamily: 'Silkscreen',
-          fontSize: `${30 * this.scaleFactor}px`,
-        })
-        .setOrigin(1, 0)
-        .setDepth(5);
-
-      this.statsBackground2 = this.scene.add
-        .image(
-          this.scene.scale.width - 0 * this.scaleFactor,
-          0 * this.scaleFactor,
-          'stats-background',
-        )
-        .setDepth(4)
-        .setScale(0.5 * this.scaleFactor)
-        .setOrigin(0);
+      this.statsBackground2 = this.addStatsBackground(scene.scale.width);
       this.statsBackground2.setFlipX(true);
       this.statsBackground2.x -= this.statsBackground2.displayWidth;
 
-      this.death2 = scene.add
-        .text(margin, margin, '', {
-          fontFamily: 'Tiny5',
-          fontSize: `${150 * this.scaleFactor}px`,
-        })
-        .setOrigin(0, 0)
-        .setDepth(500)
-        .setText('DEAD')
-        .setColor('red')
-        .setStroke('black', 10)
-        .setRotation(0.1)
-        .setAlpha(0.6)
-        .setVisible(false);
+      this.death2 = this.addDeathText(margin);
 
       // P2 speedometer (bottom-right)
-      this.speedoMeter2 = scene.add
-        .image(this.scene.scale.width - padding, this.scene.scale.height - padding, 'speedometer')
-        .setScale(1.15 * this.scaleFactor)
-        .setOrigin(1, 1)
-        .setDepth(10000)
-        .setFlipX(true);
-
-      this.speedoMeterPointer2 = scene.add
-        .image(
-          this.speedoMeter2.x - this.speedoMeter2.displayWidth / 2,
-          this.speedoMeter2.y,
-          'speedometer-pointer',
-        )
-        .setScale(0.55 * this.scaleFactor)
-        .setOrigin(0.43, 0.5)
-        .setDepth(10001)
-        .setTint(0xffffff)
-        .setTintMode(Phaser.TintModes.FILL);
-      this.speedoMeterPointer2.y -= this.speedoMeterPointer2.displayHeight * 0.3;
-
-      this.speedText2 = scene.add
-        .text(
-          this.speedoMeter2.x - this.speedoMeter2.displayWidth / 2,
-          this.speedoMeter2.y - this.speedoMeter2.displayHeight - 10 * this.scaleFactor,
-          '60 km/h',
-          {
-            fontFamily: 'Silkscreen',
-            fontSize: `${40 * this.scaleFactor}px`,
-          },
-        )
-        .setOrigin(0.5, 1)
-        .setDepth(10001);
-
-      const boxX2 = this.speedoMeter2.x - this.speedoMeter2.displayWidth - padding;
-      const boxY2 = this.speedText2.y - this.speedText2.displayHeight - 5 * this.scaleFactor;
-
-      this.speedoMeterBackground2 = scene.add.graphics().setDepth(9999);
-      this.speedoMeterBackground2.fillStyle(0x000000, 0.85);
-      this.speedoMeterBackground2.fillRect(boxX2, boxY2, boxWidth, this.scene.scale.height - boxY2);
-      this.speedoMeterBackground2.lineStyle(10, 0x000000, 1);
-      this.speedoMeterBackground2.strokeRect(
-        boxX2,
-        boxY2,
-        boxWidth,
-        this.scene.scale.height - boxY2,
-      );
+      const speedometer2 = this.createSpeedometer('right');
+      this.speedoMeter2 = speedometer2.dial;
+      this.speedoMeterPointer2 = speedometer2.pointer;
+      this.speedText2 = speedometer2.text;
+      this.speedoMeterBackground2 = speedometer2.background;
       this.shownKmh2 = 60;
     }
 
-    this.statsBackground = this.scene.add
-      .image(0 * this.scaleFactor, 0 * this.scaleFactor, 'stats-background')
-      .setDepth(4)
-      .setScale(0.5 * this.scaleFactor)
-      .setOrigin(0);
+    this.statsBackground = this.addStatsBackground(0);
 
     this.drawStatsFrame(this.statsFrame, this.statsBackground);
     this.death.setPosition(
@@ -206,6 +76,96 @@ export default class HUD {
     }
   }
 
+  // An empty line of text in a stats box (update() fills in distance and score).
+  // originX: 0 = the text starts at x (player 1), 1 = the text ends at x (player 2).
+  addStatsText(x, y, originX) {
+    return this.scene.add
+      .text(x, y, '', {
+        fontFamily: 'Silkscreen',
+        fontSize: `${30 * this.scaleFactor}px`,
+      })
+      .setOrigin(originX, 0)
+      .setDepth(STATS_TEXT_DEPTH);
+  }
+
+  // The big red "DEAD" over a stats box, hidden until the player dies (see greyOut).
+  addDeathText(margin) {
+    return this.scene.add
+      .text(margin, margin, '', {
+        fontFamily: 'Tiny5',
+        fontSize: `${150 * this.scaleFactor}px`,
+      })
+      .setOrigin(0, 0)
+      .setDepth(DEATH_TEXT_DEPTH)
+      .setText('DEAD')
+      .setColor('red')
+      .setStroke('black', 10)
+      .setRotation(0.1)
+      .setAlpha(0.6)
+      .setVisible(false);
+  }
+
+  addStatsBackground(x) {
+    return this.scene.add
+      .image(x, 0, 'stats-background')
+      .setDepth(STATS_BACKGROUND_DEPTH)
+      .setScale(0.5 * this.scaleFactor)
+      .setOrigin(0);
+  }
+
+  // Creates one speedometer in a bottom corner: 'left' for player 1, 'right' for player 2.
+  // Returns its parts: the dial, the pointer, the "60 km/h" text and the dark box behind them.
+  createSpeedometer(side) {
+    const { width, height } = this.scene.scale;
+    const isLeft = side === 'left';
+    const padding = 15 * this.scaleFactor;
+
+    const dial = this.scene.add
+      .image(isLeft ? padding : width - padding, height - padding, 'speedometer')
+      .setScale(1.15 * this.scaleFactor)
+      .setOrigin(isLeft ? 0 : 1, 1)
+      .setDepth(SPEEDOMETER_DEPTH)
+      .setFlipX(true);
+
+    // The dial is anchored at its outer corner, so its middle lies towards the screen centre
+    const centerX = isLeft ? dial.x + dial.displayWidth / 2 : dial.x - dial.displayWidth / 2;
+
+    const pointer = this.scene.add
+      .image(centerX, dial.y, 'speedometer-pointer')
+      .setScale(0.55 * this.scaleFactor)
+      .setOrigin(0.43, 0.5)
+      .setDepth(SPEEDOMETER_DEPTH + 1)
+      .setTint(0xffffff)
+      .setTintMode(Phaser.TintModes.FILL);
+    pointer.y -= pointer.displayHeight * 0.3;
+
+    const text = this.scene.add
+      .text(centerX, dial.y - dial.displayHeight - 10 * this.scaleFactor, '60 km/h', {
+        fontFamily: 'Silkscreen',
+        fontSize: `${40 * this.scaleFactor}px`,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(SPEEDOMETER_DEPTH + 1);
+
+    const boxX = isLeft ? dial.x - padding : dial.x - dial.displayWidth - padding;
+    const boxY = text.y - text.displayHeight - 5 * this.scaleFactor;
+    const boxWidth = dial.displayWidth + padding * 2;
+    const boxHeight = height - boxY;
+
+    const background = this.scene.add.graphics().setDepth(SPEEDOMETER_DEPTH - 1);
+    background.fillStyle(0x000000, 0.85);
+    background.fillRect(boxX, boxY, boxWidth, boxHeight);
+    background.lineStyle(10, 0x000000, 1);
+    background.strokeRect(boxX, boxY, boxWidth, boxHeight);
+
+    return { dial, pointer, text, background };
+  }
+
+  // The list of power-up icons shown for a player.
+  getPowerupList(player) {
+    return player === 1 ? this.activePowerupsP1 : this.activePowerupsP2;
+  }
+
   drawStatsFrame(frame, background) {
     const { x, y, displayWidth, displayHeight } = background;
     frame.clear();
@@ -216,15 +176,17 @@ export default class HUD {
     frame.setDepth(1);
   }
 
+  // `smoothing` is the share the shown speed moves towards the real speed in this frame.
   updateSpeedometer(car, shownKmh, speedText, pointer, smoothing) {
-    const speedPercent = (this.scene.track1.speed - 700) / (1600 - 700);
+    const speedPercent =
+      (this.scene.track1.speed - ROAD_BASE_SPEED) / (ROAD_MAX_SPEED - ROAD_BASE_SPEED);
     const carVelocity = car.body ? car.body.velocity.y : 0;
     let kmh = Phaser.Math.Linear(60, 220, speedPercent);
     if (carVelocity < 0) kmh += 10;
     if (carVelocity > 0) kmh -= 10;
     if (car.dead) kmh = 0;
     shownKmh += (kmh - shownKmh) * smoothing;
-    if (Math.round(this.shownKmh) >= 220) {
+    if (Math.round(shownKmh) >= 220) {
       speedText.setText('MAX! km/h');
     } else {
       speedText.setText(`${Math.round(shownKmh)} km/h`);
@@ -236,14 +198,16 @@ export default class HUD {
     return shownKmh;
   }
 
-  update() {
+  // delta: length of the frame in milliseconds, so the needles move equally fast on every monitor
+  update(delta = FRAME_MS_AT_60_FPS) {
+    const smoothing = smoothingShare(SPEEDOMETER_SMOOTHING, FRAME_MS_AT_60_FPS, delta);
+
     this.shownKmh = this.updateSpeedometer(
       this.car,
       this.shownKmh,
       this.speedText,
       this.speedoMeterPointer,
-      0.05,
-      true,
+      smoothing,
     );
 
     if (this.secondCar) {
@@ -258,8 +222,7 @@ export default class HUD {
         this.shownKmh2,
         this.speedText2,
         this.speedoMeterPointer2,
-        0.1,
-        false,
+        smoothing,
       );
       this.death2.setPosition(
         this.scene.scale.width - this.statsBackground2.displayWidth / 2,
@@ -338,17 +301,13 @@ export default class HUD {
       player,
     };
 
-    if (player === 1) {
-      this.activePowerupsP1.push(powerup);
-    } else {
-      this.activePowerupsP2.push(powerup);
-    }
+    this.getPowerupList(player).push(powerup);
 
     this.layoutPowerups();
 
     const progress = { value: 0 };
 
-    this.scene.tweens.add({
+    powerup.tween = this.scene.tweens.add({
       targets: progress,
       value: 1,
       duration,
@@ -369,7 +328,7 @@ export default class HUD {
         overlay.destroy();
         icon.destroy();
 
-        const list = player === 1 ? this.activePowerupsP1 : this.activePowerupsP2;
+        const list = this.getPowerupList(player);
 
         const index = list.indexOf(powerup);
 
@@ -429,11 +388,10 @@ export default class HUD {
 
     if (player === 1) {
       this.extraLifePowerupP1 = powerup;
-      this.activePowerupsP1.unshift(powerup);
     } else {
       this.extraLifePowerupP2 = powerup;
-      this.activePowerupsP2.unshift(powerup);
     }
+    this.getPowerupList(player).unshift(powerup);
 
     this.layoutPowerups();
   }
@@ -447,7 +405,7 @@ export default class HUD {
 
     powerup.icon.destroy();
 
-    const list = player === 1 ? this.activePowerupsP1 : this.activePowerupsP2;
+    const list = this.getPowerupList(player);
 
     const index = list.indexOf(powerup);
 

@@ -1,14 +1,16 @@
 import { updateIceWarning, updateLaneDanger } from './GameSceneWarnings.js';
 import { updateButtonPromptPressed } from '../objects/buttonPrompts.js';
 import EnemyCar from '../objects/EnemyCar.js';
+import { ROAD_BASE_SPEED, getRoadSpeed } from '../settings/roadConstants.js';
+import { FRAME_MS_AT_60_FPS, smoothingShare } from '../utils/smoothing.js';
 
 function updatePlayer(scene, player, car, controls, delta) {
-  if (player === 1 ? car.dead : !car || car.dead) return;
+  // The second car is null in single-player.
+  if (!car || car.dead) return;
 
   car.move(controls, delta);
 
   if (player === 1) {
-    const currentLane = scene.getPlayerLane(car);
     // Same check as the sparks, so the text and the scrape sound (updateRoadEdgeScrape)
     // behave the same on both sides
     const currentRoadEdge = car.getWallSide();
@@ -18,7 +20,6 @@ function updatePlayer(scene, player, car, controls, delta) {
       scene.gameStatus.textContent = `${currentRoadEdge} road edge`;
     }
 
-    scene.lastPlayerLane = currentLane;
     scene.lastPlayerRoadEdge = currentRoadEdge;
   }
 
@@ -87,12 +88,13 @@ function overlapsHalf(a, b) {
   return overlapPercent >= 0.5;
 }
 
-function fadeCar(car, onTop) {
+function fadeCar(car, onTop, delta) {
   const targetAlpha = onTop ? 0.5 : 1;
-  car.alpha += (targetAlpha - car.alpha) * 0.1; // 10% closer each frame
+  // 10 % closer each frame at 60 frames per second, equally fast on faster monitors
+  car.alpha += (targetAlpha - car.alpha) * smoothingShare(0.1, FRAME_MS_AT_60_FPS, delta);
 }
 
-function updateOverlapCheck(scene) {
+function updateOverlapCheck(scene, delta) {
   const enemyCars = scene.roadObjects.filter((roadObject) => roadObject instanceof EnemyCar);
   const items = scene.ItemManager;
 
@@ -101,7 +103,7 @@ function updateOverlapCheck(scene) {
 
     // shield blinking and extra life already blink the alpha, don't fight them
     if (!items.shieldBlinkTweenCar1 && !items.invulnerableCar1) {
-      fadeCar(scene.car, onEnemy);
+      fadeCar(scene.car, onEnemy, delta);
     }
   }
 
@@ -111,7 +113,7 @@ function updateOverlapCheck(scene) {
   const onEnemy2 = scene.physics.overlap(scene.secondCar, enemyCars, undefined, overlapsHalf);
 
   if (!items.shieldBlinkTweenCar2 && !items.invulnerableCar2) {
-    fadeCar(scene.secondCar, onPlayer1 || onEnemy2);
+    fadeCar(scene.secondCar, onPlayer1 || onEnemy2, delta);
   }
 }
 
@@ -135,7 +137,7 @@ function updateShopPrompts(scene) {
 }
 
 function updateTrackAndHud(scene, delta) {
-  const targetTrackSpeed = Math.min(1600, 700 + scene.elapsedTime * 0.005);
+  const targetTrackSpeed = getRoadSpeed(ROAD_BASE_SPEED, scene.elapsedTime);
   scene.track1.speed = targetTrackSpeed;
   scene.track2.speed = targetTrackSpeed;
 
@@ -151,7 +153,7 @@ function updateTrackAndHud(scene, delta) {
 
   scene.track1.move(delta);
   scene.track2.move(delta);
-  scene.hud.update();
+  scene.hud.update(delta);
   scene.ItemManager.itemShop();
   updateShopPrompts(scene);
   scene.coinAnnouncements.update();
@@ -166,11 +168,12 @@ export function updateGameScene(scene, delta) {
   if (!scene.registry.get('accessibility enabled')) scene.speech.silence();
   scene.InputManager.update();
   scene.elapsedTime += delta;
+  scene.ItemManager.updateMagnets(delta);
 
   updatePlayer(scene, 1, scene.car, scene.InputManager.getControlsP1, delta);
   updateRoadEdgeScrape(scene);
   updatePlayer(scene, 2, scene.secondCar, scene.InputManager.getControlsP2, delta);
-  updateOverlapCheck(scene);
+  updateOverlapCheck(scene, delta);
   updateRoadObjects(scene, delta);
   updateAudio(scene, delta);
   updateTrackAndHud(scene, delta);

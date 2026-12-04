@@ -227,8 +227,3 @@ export default class LeaderboardTable {
     }
   }
 }
-
-export async function parseLeaderboard() {
-  await waitForLeaderboardUpdates();
-  return (await loadLeaderboard()).entries;
-}

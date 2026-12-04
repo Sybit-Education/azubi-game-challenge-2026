@@ -1,33 +1,11 @@
+import { clamp, getVelocity, isLiveCar } from './carHelpers.js';
+
 const FAST_BEEP_MS = 140;
 const SLOW_BEEP_MS = 900;
 const WARNING_SECONDS = 4;
 const REACTION_SECONDS = 2;
 // Headphones can't tell front from back, so beeps for cars behind you play lower.
 const BEHIND_DETUNE = -700; // cents (a fifth down)
-
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function isLiveCar(car) {
-  if (!car || !car.active || car.dead) return false;
-  return Boolean(car.body && car.body.enable);
-}
-
-function getVelocity(car) {
-  let y = car.body.velocity?.y ?? 0;
-
-  // Manually moved cars use a speed scaled to the scene height.
-  if (Number.isFinite(car.speed)) {
-    const heightFactor = car.scene.scale.height / 1200;
-    y = car.speed * heightFactor;
-  }
-
-  return {
-    x: car.body.velocity?.x ?? 0,
-    y,
-  };
-}
 
 // Time window during which the cars would overlap on one axis.
 // A collision requires the overlap windows for both X and Y to coincide.

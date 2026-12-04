@@ -6,8 +6,4 @@ export default class Collectable extends RoadObject {
 
     this.value = value;
   }
-
-  collect() {
-    this.destroy();
-  }
 }

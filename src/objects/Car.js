@@ -1,6 +1,16 @@
 import Phaser from 'phaser';
 
+import { getHeightFactor } from '../settings/roadConstants.js';
+
 const LANE_CHANGE_COOLDOWN_MS = 300;
+const LANE_CHANGE_DURATION_MS = 300;
+const BLINKER_DURATION_MS = 300;
+const TURN_ANGLE = 4; // degrees the car tilts while it changes the lane
+const WALL_BUMP_DURATION_MS = 150;
+const WALL_STUCK_MS = 400; // how long the car stays at the wall as punishment
+const WALL_INSET = 27.5; // the car may drive this far over the road edge
+const ACCELERATE_VELOCITY = -300; // negative y is up on the screen
+const BRAKE_VELOCITY = 500;
 
 // Texture keys for the blinkers and brake lights, per car skin.
 const LIGHT_TEXTURES = {
@@ -23,8 +33,6 @@ export default class Car extends Phaser.Physics.Arcade.Image {
   constructor(scene, x, y, texture, startinglane = 1) {
     const carType = texture;
     const isChristmas = scene.registry.get('gameMode') === 'christmas';
-    console.log('carType: ', carType);
-    console.log('CAR_TEXTURES entry:', CAR_TEXTURES[carType]);
 
     if (isChristmas) {
       texture = CAR_TEXTURES[carType].christmas;
@@ -63,7 +71,7 @@ export default class Car extends Phaser.Physics.Arcade.Image {
         quantity: 5,
       })
       .setDepth(11);
-    this.setScale(0.66 * (scene.scale.height / 1200)); //scale fix
+    this.setScale(0.66 * getHeightFactor(scene)); //scale fix
     this.normalScale = this.scale; // used to size the boundary particles when the car grows/shrinks
     this.body.setSize(this.width, this.height);
     this.setDepth(10); // Set depth to 10 to ensure it is above other objects
@@ -102,16 +110,29 @@ export default class Car extends Phaser.Physics.Arcade.Image {
     }
     this.setVelocityX(0);
     this.setVelocityY(0);
+    const minY = this.displayHeight / 2 - this.displayHeight / 4;
     const maxY = this.scene.scale.height + this.displayHeight / 4;
-    const maxX = this.displayHeight / 2 - this.displayHeight / 4;
+
+    this.updateRoadLimits();
+    this.x = Phaser.Math.Clamp(this.x, this.leftLimit, this.rightLimit);
+    this.y = Phaser.Math.Clamp(this.y, minY, maxY);
+
+    if (this.laneCooldown > 0) {
+      this.laneCooldown = Math.max(0, this.laneCooldown - delta);
+    }
+
+    this.steer(controls);
+    this.accelerateOrBrake(controls);
+    this.stopAtLimits(minY, maxY);
+  }
+
+  // Works out how far left and right the car may drive and where the lane centers are.
+  updateRoadLimits() {
     const roadLeft = this.scene.scale.width / 2 - this.scene.track1.displayWidth / 2;
     const roadRight = this.scene.scale.width / 2 + this.scene.track1.displayWidth / 2;
     const roadWidth = roadRight - roadLeft;
-    this.leftLimit = roadLeft + this.displayWidth / 2 - 27.5;
-    this.rightLimit = roadRight - this.displayWidth / 2 + 27.5;
-
-    this.x = Phaser.Math.Clamp(this.x, this.leftLimit, this.rightLimit);
-    this.y = Phaser.Math.Clamp(this.y, maxX, maxY);
+    this.leftLimit = roadLeft + this.displayWidth / 2 - WALL_INSET;
+    this.rightLimit = roadRight - this.displayWidth / 2 + WALL_INSET;
 
     this.lanes = [
       roadLeft + roadWidth * 0.125,
@@ -119,10 +140,9 @@ export default class Car extends Phaser.Physics.Arcade.Image {
       roadLeft + roadWidth * 0.625,
       roadLeft + roadWidth * 0.875,
     ];
+  }
 
-    if (this.laneCooldown > 0) {
-      this.laneCooldown = Math.max(0, this.laneCooldown - delta);
-    }
+  steer(controls) {
     // A controller push steers like a key press without repeat: it waits out the
     // cooldown while held, steers once, then needs letting go to steer again
     this.padSteerUsed ??= { left: false, right: false };
@@ -131,80 +151,74 @@ export default class Car extends Phaser.Physics.Arcade.Image {
     const steerLeft = controls.left || (controls.padSteerLeft && !this.padSteerUsed.left);
     const steerRight = controls.right || (controls.padSteerRight && !this.padSteerUsed.right);
 
-    if (steerLeft) {
-      if (this.laneCooldown <= 0) this.padSteerUsed.left = Boolean(controls.padSteerLeft);
-      if (this.laneCooldown <= 0 && this.currentLane > 0) {
-        this.currentLane--;
+    if (steerLeft) this.steerTo('left', controls.padSteerLeft);
+    if (steerRight) this.steerTo('right', controls.padSteerRight);
+  }
 
-        this.setLight('left');
-        this.scene.time.delayedCall(300, () => this.clearLight('left'));
+  // side is 'left' or 'right'. Changes the lane, or bumps the wall on an outer lane.
+  steerTo(side, padIsPushed) {
+    if (this.laneCooldown > 0) return;
 
-        this.setAngle(-4);
+    this.padSteerUsed[side] = Boolean(padIsPushed);
 
-        this.scene.tweens.add({
-          targets: this,
-          x: this.lanes[this.currentLane],
-          duration: 300,
-          ease: 'Sine.easeOut',
-        });
+    const lastLane = this.lanes.length - 1;
+    const outerLane = side === 'left' ? 0 : lastLane;
+    const hasLaneOnThatSide = side === 'left' ? this.currentLane > 0 : this.currentLane < lastLane;
 
-        this.scene.tweens.add({
-          targets: this,
-          angle: 0,
-          duration: 150,
-          delay: 100,
-          ease: 'Sine.easeInOut',
-        });
-        this.laneCooldown = LANE_CHANGE_COOLDOWN_MS;
-      } else if (this.laneCooldown <= 0 && this.currentLane === 0) {
-        this.bumpWall('left');
-      }
+    if (hasLaneOnThatSide) {
+      this.changeLane(side);
+    } else if (this.currentLane === outerLane) {
+      this.bumpWall(side);
     }
+  }
 
-    if (steerRight) {
-      if (this.laneCooldown <= 0) this.padSteerUsed.right = Boolean(controls.padSteerRight);
-      if (this.laneCooldown <= 0 && this.currentLane < this.lanes.length - 1) {
-        this.currentLane++;
+  changeLane(side) {
+    const direction = side === 'left' ? -1 : 1;
+    this.currentLane += direction;
 
-        this.setLight('right');
-        this.scene.time.delayedCall(300, () => this.clearLight('right'));
+    this.setLight(side);
+    this.scene.time.delayedCall(BLINKER_DURATION_MS, () => this.clearLight(side));
 
-        this.setAngle(4);
+    this.setAngle(TURN_ANGLE * direction);
 
-        this.scene.tweens.add({
-          targets: this,
-          x: this.lanes[this.currentLane],
-          duration: 300,
-          ease: 'Sine.easeOut',
-        });
+    this.scene.tweens.add({
+      targets: this,
+      x: this.lanes[this.currentLane],
+      duration: LANE_CHANGE_DURATION_MS,
+      ease: 'Sine.easeOut',
+    });
 
-        this.scene.tweens.add({
-          targets: this,
-          angle: 0,
-          duration: 150,
-          delay: 100,
-          ease: 'Sine.easeInOut',
-        });
-        this.laneCooldown = LANE_CHANGE_COOLDOWN_MS;
-      } else if (this.laneCooldown <= 0 && this.currentLane === this.lanes.length - 1) {
-        this.bumpWall('right');
-      }
-    }
+    this.straightenUp();
+    this.laneCooldown = LANE_CHANGE_COOLDOWN_MS;
+  }
 
+  // Turns the car back to straight, shortly after it started to steer.
+  straightenUp() {
+    this.scene.tweens.add({
+      targets: this,
+      angle: 0,
+      duration: 150,
+      delay: 100,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  accelerateOrBrake(controls) {
     if (controls.accelerate) {
-      this.setVelocityY(-300);
+      this.setVelocityY(ACCELERATE_VELOCITY);
     }
 
     if (controls.brake) {
-      this.setVelocityY(500);
+      this.setVelocityY(BRAKE_VELOCITY);
       // Don't override a running blinker.
       if (this.texture.key === this.baseTexture) this.setLight('brake');
     } else {
       this.clearLight('brake');
     }
+  }
 
-    //constraint the cars downward and upward movement to not go out of bounds
-
+  // Keeps the car from driving out of bounds.
+  stopAtLimits(minY, maxY) {
     if (
       (this.x <= this.leftLimit && this.body.velocity.x < 0) ||
       (this.x >= this.rightLimit && this.body.velocity.x > 0)
@@ -213,7 +227,7 @@ export default class Car extends Phaser.Physics.Arcade.Image {
     }
 
     if (
-      (this.y <= maxX && this.body.velocity.y < 0) ||
+      (this.y <= minY && this.body.velocity.y < 0) ||
       (this.y >= maxY && this.body.velocity.y > 0)
     ) {
       this.setVelocityY(0);
@@ -226,7 +240,6 @@ export default class Car extends Phaser.Physics.Arcade.Image {
     const wallX = side === 'left' ? this.leftLimit : this.rightLimit;
     const dir = side === 'left' ? -1 : 1;
     const laneX = this.lanes[this.currentLane];
-    const stuckTime = 400; // how long the car stays at the wall as punishment
 
     // stop a lane switch that is still running (e.g. hitting ice mid lane switch),
     // otherwise both tweens fight over x. Only x/angle, so shield blinking etc. keeps running
@@ -237,50 +250,38 @@ export default class Car extends Phaser.Physics.Arcade.Image {
     }
 
     // drive into the wall
-    this.setAngle(4 * dir);
+    this.setAngle(TURN_ANGLE * dir);
 
     this.scene.tweens.add({
       targets: this,
       x: wallX,
-      duration: 150,
+      duration: WALL_BUMP_DURATION_MS,
       ease: 'Sine.easeOut',
       onComplete: () => {
         // car touches the wall here, sparks run until it leaves
         this.touchingWall = side;
 
-        this.scene.time.delayedCall(stuckTime, () => {
+        this.scene.time.delayedCall(WALL_STUCK_MS, () => {
           this.touchingWall = null;
 
           // drive back to the lane
-          this.setAngle(-4 * dir);
+          this.setAngle(-TURN_ANGLE * dir);
 
           this.scene.tweens.add({
             targets: this,
             x: laneX,
-            duration: 150,
+            duration: WALL_BUMP_DURATION_MS,
             ease: 'Sine.easeOut',
             // free the controls as soon as the car is back in its lane
             onComplete: () => (this.laneCooldown = 0),
           });
 
-          this.scene.tweens.add({
-            targets: this,
-            angle: 0,
-            duration: 150,
-            delay: 100,
-            ease: 'Sine.easeInOut',
-          });
+          this.straightenUp();
         });
       },
     });
 
-    this.scene.tweens.add({
-      targets: this,
-      angle: 0,
-      duration: 150,
-      delay: 100,
-      ease: 'Sine.easeInOut',
-    });
+    this.straightenUp();
 
     // no lane changes while the car is on the wall
     this.laneCooldown = Infinity;
@@ -328,7 +329,7 @@ export default class Car extends Phaser.Physics.Arcade.Image {
     let speed = 60; //auto startet bei 60, bisschen nach hinten um start zu simulieren
     const accelerate = () => {
       //funktion. die den speed variable senkt (negativ = positiv, weil -y ist oben und +y ist unten frag nicht wieso)
-      this.setVelocityY(speed * (this.scene.scale.height / 1200)); // speeds are tuned for 1200px height
+      this.setVelocityY(speed * getHeightFactor(this.scene));
 
       if (speed <= -800) {
         //wenn die geschwidnigkeit -800 erreicht wird, bleibt sie konstant
@@ -345,15 +346,6 @@ export default class Car extends Phaser.Physics.Arcade.Image {
 
   increase_score(points) {
     return (this.score += points);
-  }
-
-  decrease_score(points) {
-    return (this.score -= points);
-  }
-
-  //stop can be used for collisions
-  stop() {
-    this.setVelocityX(0);
   }
 
   //increase meters while the game is running

@@ -15,7 +15,6 @@ import {
 import { createSelectionOutline, updateSelectionOutline } from '../objects/menuSelectionOutline.js';
 import { menuMoveFeedback } from '../objects/menuNavigation.js';
 import { createParallax } from '../objects/parallax.js';
-export { parseLeaderboard } from '../utils/LeaderboardTable.js';
 
 export default class LeaderboardScene extends Phaser.Scene {
   // Initializes the Phaser scene under its registered scene key.
@@ -48,8 +47,6 @@ export default class LeaderboardScene extends Phaser.Scene {
     this.currentFilter = data?.currentFilter ?? 'all';
     this.searchQuery = data?.searchQuery ?? '';
     this.maxSearchLength = 45;
-    this.isSortDropdownOpen = false;
-    this.isFilterDropdownOpen = false;
     this.openDropdown = null;
     this.leaderboardTable = new LeaderboardTable(this);
     this.leaderboardTable.currentFilter = this.currentFilter;

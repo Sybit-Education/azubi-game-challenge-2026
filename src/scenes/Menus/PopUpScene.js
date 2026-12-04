@@ -276,17 +276,24 @@ export default class PopUpScene extends Phaser.Scene {
     this._isChristmasMode = currentGameMode === 'christmas';
     this._isDropdownOpen = false;
 
+    this._updateGameModeLabels();
+    gameModeMenu.setAttribute('aria-expanded', 'false');
+    christmasModeChoice.hidden = true;
+    christmasModeChoice.disabled = true;
+  }
+
+  /** Tells screen readers which game mode is active and which one can be chosen. */
+  _updateGameModeLabels() {
+    const { gameModeMenu, christmasModeChoice } = this._html;
+
     gameModeMenu.setAttribute(
       'aria-label',
       `Game mode: ${this._isChristmasMode ? 'Christmas' : 'standard'}`,
     );
-    gameModeMenu.setAttribute('aria-expanded', 'false');
     christmasModeChoice.setAttribute(
       'aria-label',
       `${this._isChristmasMode ? 'Standard' : 'Christmas'} mode`,
     );
-    christmasModeChoice.hidden = true;
-    christmasModeChoice.disabled = true;
   }
 
   /** Reads the persisted accessibility setting and resets hover/selection flags. */
@@ -364,18 +371,7 @@ export default class PopUpScene extends Phaser.Scene {
       .setScale(SCALE_CLOSE_LABEL * s)
       .setOrigin(0.5);
 
-    // Accessibility toggle switch
-    this._accessibilitySwitch = this.add
-      .image(rightColumn, row1Y, 'switchOff')
-      .setScale(SCALE_SWITCH * s)
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true });
-
-    this._accessibilityKnob = this.add
-      .image(rightColumn, row1Y, 'switchCircle')
-      .setScale(SCALE_SWITCH * s)
-      .setOrigin(0.5, 0.5)
-      .setInteractive({ useHandCursor: true });
+    this._buildAccessibilitySwitch(rightColumn, row1Y);
 
     // Dropdown settings, top to bottom (see OPTION_SETTINGS)
     this._optionRows = [
@@ -383,64 +379,9 @@ export default class PopUpScene extends Phaser.Scene {
       this._buildOptionRow('vibration', leftColumn, rightColumn, vibrationY),
     ];
 
-    // Game-mode buttons — active one is shown, inactive one slides down as dropdown
-    this._standardModeButton = this.add
-      .image(rightColumn, row2Y, 'standardModeButton')
-      .setScale(SCALE_MODE_BTN * s)
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true });
-
-    this._christmasModeButton = this.add
-      .image(rightColumn, row2Y, 'christmasModeButton')
-      .setOrigin(1, 0)
-      .setScale(SCALE_MODE_BTN * s)
-      .setAlpha(0)
-      .setInteractive();
-
-    // Music volume: [-] 50% [+]
-    const musicVolumeLabel = this.add
-      .image(leftColumn, musicVolumeY, 'musicVolumeLabel')
-      .setScale(SCALE_LABEL_LARGE * s)
-      .setOrigin(0);
-
-    this._musicVolumeButtonPlus = this.add
-      .image(rightColumn, musicVolumeY, 'musicVolumeButtonPlus')
-      .setOrigin(1, 0)
-      .setScale(SCALE_MODE_BTN * s)
-      .setInteractive();
-
-    const buttonSize = this._musicVolumeButtonPlus.displayWidth;
-    // Room on both sides of the text for the controller button icon (52 px + gap)
-    const spacing = 110 * s;
-    const textX = rightColumn - buttonSize - spacing;
-
-    this._musicVolumeText = this.add
-      .text(textX, musicVolumeY + buttonSize / 2, '', {
-        fontFamily: 'Tiny5',
-        fontSize: `${40 * s}px`,
-      })
-      .setOrigin(0.5);
-
-    this._musicVolumeButtonMinus = this.add
-      .image(textX - spacing, musicVolumeY, 'musicVolumeButtonMinus')
-      .setOrigin(1, 0)
-      .setScale(SCALE_MODE_BTN * s)
-      .setInteractive();
-
-    this._updateMusicVolumeText();
-
-    this._activeModeButton = this._isChristmasMode
-      ? this._christmasModeButton
-      : this._standardModeButton;
-    this._inactiveModeButton = this._isChristmasMode
-      ? this._standardModeButton
-      : this._christmasModeButton;
-    this._inactiveModeButton.setAlpha(0);
-    this._activeModeButton.setAlpha(1);
-
-    this._dropdownClosedY = this._activeModeButton.y;
-    this._dropdownOpenY =
-      this._activeModeButton.y + this._activeModeButton.displayHeight + DROPDOWN_GAP;
+    this._buildGameModeButtons(rightColumn, row2Y);
+    const musicVolumeLabel = this._buildMusicVolumeRow(leftColumn, rightColumn, musicVolumeY);
+    this._assignGameModeButtonRoles();
 
     // Collect all panel objects for the slide-in/out animation
     this._panelObjects = [
@@ -460,6 +401,104 @@ export default class PopUpScene extends Phaser.Scene {
       this._musicVolumeText,
       ...this._optionRows.flatMap((row) => [row.label, row.info, ...Object.values(row.buttons)]),
     ];
+  }
+
+  /** The on/off switch for the accessibility mode and its round knob. */
+  _buildAccessibilitySwitch(rightColumn, y) {
+    const s = this._uiScale;
+
+    // Accessibility toggle switch
+    this._accessibilitySwitch = this.add
+      .image(rightColumn, y, 'switchOff')
+      .setScale(SCALE_SWITCH * s)
+      .setOrigin(1, 0)
+      .setInteractive({ useHandCursor: true });
+
+    this._accessibilityKnob = this.add
+      .image(rightColumn, y, 'switchCircle')
+      .setScale(SCALE_SWITCH * s)
+      .setOrigin(0.5, 0.5)
+      .setInteractive({ useHandCursor: true });
+  }
+
+  /** Both game-mode buttons, on top of each other in the same row. */
+  _buildGameModeButtons(rightColumn, y) {
+    const s = this._uiScale;
+
+    // Game-mode buttons — active one is shown, inactive one slides down as dropdown
+    this._standardModeButton = this.add
+      .image(rightColumn, y, 'standardModeButton')
+      .setScale(SCALE_MODE_BTN * s)
+      .setOrigin(1, 0)
+      .setInteractive({ useHandCursor: true });
+
+    this._christmasModeButton = this.add
+      .image(rightColumn, y, 'christmasModeButton')
+      .setOrigin(1, 0)
+      .setScale(SCALE_MODE_BTN * s)
+      .setAlpha(0)
+      .setInteractive();
+  }
+
+  /**
+   * Decides which game-mode button is the visible one: the active mode is shown,
+   * the other one slides down as the dropdown choice.
+   */
+  _assignGameModeButtonRoles() {
+    this._activeModeButton = this._isChristmasMode
+      ? this._christmasModeButton
+      : this._standardModeButton;
+    this._inactiveModeButton = this._isChristmasMode
+      ? this._standardModeButton
+      : this._christmasModeButton;
+    this._inactiveModeButton.setAlpha(0);
+    this._activeModeButton.setAlpha(1);
+
+    this._dropdownClosedY = this._activeModeButton.y;
+    this._dropdownOpenY =
+      this._activeModeButton.y + this._activeModeButton.displayHeight + DROPDOWN_GAP;
+  }
+
+  /**
+   * The music volume row: label, [-] 50% [+].
+   * @returns {Phaser.GameObjects.Image} The label, for the slide animation.
+   */
+  _buildMusicVolumeRow(leftColumn, rightColumn, y) {
+    const s = this._uiScale;
+
+    // Music volume: [-] 50% [+]
+    const label = this.add
+      .image(leftColumn, y, 'musicVolumeLabel')
+      .setScale(SCALE_LABEL_LARGE * s)
+      .setOrigin(0);
+
+    this._musicVolumeButtonPlus = this.add
+      .image(rightColumn, y, 'musicVolumeButtonPlus')
+      .setOrigin(1, 0)
+      .setScale(SCALE_MODE_BTN * s)
+      .setInteractive();
+
+    const buttonSize = this._musicVolumeButtonPlus.displayWidth;
+    // Room on both sides of the text for the controller button icon (52 px + gap)
+    const spacing = 110 * s;
+    const textX = rightColumn - buttonSize - spacing;
+
+    this._musicVolumeText = this.add
+      .text(textX, y + buttonSize / 2, '', {
+        fontFamily: 'Tiny5',
+        fontSize: `${40 * s}px`,
+      })
+      .setOrigin(0.5);
+
+    this._musicVolumeButtonMinus = this.add
+      .image(textX - spacing, y, 'musicVolumeButtonMinus')
+      .setOrigin(1, 0)
+      .setScale(SCALE_MODE_BTN * s)
+      .setInteractive();
+
+    this._updateMusicVolumeText();
+
+    return label;
   }
 
   // -------------------------------------------------------------------------
@@ -542,8 +581,6 @@ export default class PopUpScene extends Phaser.Scene {
    * Called after a mode switch while PopUpScene remains open.
    */
   _updateModeButtons() {
-    const { gameModeMenu, christmasModeChoice } = this._html;
-
     // Close dropdown first if it was open
     if (this._isDropdownOpen) {
       this._isDropdownOpen = false;
@@ -572,22 +609,13 @@ export default class PopUpScene extends Phaser.Scene {
     this._inactiveModeButton.setAlpha(0).setY(this._dropdownClosedY);
 
     // Re-attach Phaser pointerdown
-    this._activeModeButton.on('pointerdown', () => this._toggleDropdown());
-    this._inactiveModeButton.on('pointerdown', () => this._chooseAlternateMode());
+    this._setupGameModeDropdown();
 
     // Keep the main row fixed, even after repeated mode switches.
     this._dropdownOpenY =
       this._dropdownClosedY + this._activeModeButton.displayHeight + DROPDOWN_GAP;
 
-    // Update ARIA labels
-    gameModeMenu.setAttribute(
-      'aria-label',
-      `Game mode: ${this._isChristmasMode ? 'Christmas' : 'standard'}`,
-    );
-    christmasModeChoice.setAttribute(
-      'aria-label',
-      `${this._isChristmasMode ? 'Standard' : 'Christmas'} mode`,
-    );
+    this._updateGameModeLabels();
 
     // Reposition accessible HTML overlay controls
     positionAccessibleControls(this, this._accessibleControlPairs());
@@ -972,7 +1000,6 @@ export default class PopUpScene extends Phaser.Scene {
       musicVolumeDown,
       musicVolumeUp,
     } = this._html;
-    const s = this._uiScale;
 
     // Prevent Phaser from receiving events that target HTML form controls
     this._stopPhaserInput = (event) => {
@@ -1021,6 +1048,34 @@ export default class PopUpScene extends Phaser.Scene {
     dialog.addEventListener('keydown', this._handleModeShortcut);
     dialog.addEventListener('cancel', this._handleCancel);
 
+    this._setupHtmlHoverEffects();
+
+    positionAccessibleControls(this, this._accessibleControlPairs());
+
+    bindMenuFocusSounds(this, [
+      'close-settings',
+      'accessible-toggle',
+      'game-mode-menu',
+      'music-volume-down',
+      'music-volume-up',
+      ...this._optionRows.map((row) => row.config.htmlIds[0]),
+    ]);
+
+    this.events.once('shutdown', () => this._cleanup());
+  }
+
+  /** A mouse over a hidden HTML control grows the Phaser object underneath it. */
+  _setupHtmlHoverEffects() {
+    const {
+      accessibilityToggle,
+      gameModeMenu,
+      christmasModeChoice,
+      closeSettingsBtn,
+      musicVolumeDown,
+      musicVolumeUp,
+    } = this._html;
+    const s = this._uiScale;
+
     // Hover effects — pass getters so the correct button is used after a mode swap
     this._bindOverlayHover(closeSettingsBtn, this._closeButton, SCALE_CLOSE_BTN * s);
     this._bindOverlayHover(
@@ -1062,19 +1117,6 @@ export default class PopUpScene extends Phaser.Scene {
       accessibilityToggle.removeEventListener('mouseenter', onSwitchEnter);
       accessibilityToggle.removeEventListener('mouseleave', onSwitchLeave);
     };
-
-    positionAccessibleControls(this, this._accessibleControlPairs());
-
-    bindMenuFocusSounds(this, [
-      'close-settings',
-      'accessible-toggle',
-      'game-mode-menu',
-      'music-volume-down',
-      'music-volume-up',
-      ...this._optionRows.map((row) => row.config.htmlIds[0]),
-    ]);
-
-    this.events.once('shutdown', () => this._cleanup());
   }
 
   /** Each hidden HTML control paired with the Phaser object it sits on top of. */

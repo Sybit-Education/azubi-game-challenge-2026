@@ -1,26 +1,4 @@
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function isLiveCar(car) {
-  if (!car || !car.active || car.dead) return false;
-  return Boolean(car.body && car.body.enable);
-}
-
-function getVelocity(car) {
-  let y = car.body.velocity?.y ?? 0;
-
-  // Manually moved cars use a speed scaled to the scene height.
-  if (Number.isFinite(car.speed)) {
-    const heightFactor = car.scene.scale.height / 1200;
-    y = car.speed * heightFactor;
-  }
-
-  return {
-    x: car.body.velocity?.x ?? 0,
-    y,
-  };
-}
+import { clamp, getVelocity, isLiveCar } from './carHelpers.js';
 
 // Time of the loudest point in each recording, measured from the file start.
 export const PASS_BY_VARIANTS = [
@@ -38,6 +16,14 @@ export function timeUntilPass(player, other) {
   // A negative value means the car is already moving away.
   if (seconds < 0) return Infinity;
   return seconds;
+}
+
+// The car passed the player between the last frame and this one. Returns how far beside
+// the player it was at that moment (negative = left of the player).
+function sideWhenPassed(previousX, previousY, distanceX, distanceY) {
+  // What fraction of the last frame occurred before the cars passed?
+  const frameFraction = -previousY / (distanceY - previousY);
+  return previousX + frameFraction * (distanceX - previousX);
 }
 
 export default class CarPassBy {
@@ -103,29 +89,38 @@ export default class CarPassBy {
 
     let sideAtPass;
     if (passedNow) {
-      // What fraction of the last frame occurred before the cars passed?
-      const frameFraction = -previousY / (distanceY - previousY);
-      sideAtPass = previousX + frameFraction * (distanceX - previousX);
+      sideAtPass = sideWhenPassed(previousX, previousY, distanceX, distanceY);
     } else {
+      // The pass is still to come: where will the car be beside the player by then?
       const relativeSpeedX = getVelocity(car).x - getVelocity(player).x;
       sideAtPass = distanceX + relativeSpeedX * seconds;
     }
 
-    const minimumSideDistance = (player.body.width + car.body.width) / 2;
-    const hearingRange = this.scene.track1.displayWidth;
-    if (Math.abs(sideAtPass) <= minimumSideDistance) return; // Collision rather than a pass-by.
-    if (Math.abs(sideAtPass) >= hearingRange) return;
+    if (!this.isAudiblePass(player, car, sideAtPass)) return;
 
     // Play only one sound when two player cars pass each other.
-    const alreadyHeard = this.encounters.some(
-      (entry) => entry.player === car && entry.car === player && entry.started,
-    );
-    if (alreadyHeard) {
+    if (this.otherPlayerHeardIt(player, car)) {
       encounter.started = true;
       return;
     }
 
     encounter.started = this.play(player, car, seconds, variant);
+  }
+
+  // A pass-by is only heard when the car goes by beside the player and not too far away.
+  isAudiblePass(player, car, sideAtPass) {
+    const minimumSideDistance = (player.body.width + car.body.width) / 2;
+    const hearingRange = this.scene.track1.displayWidth;
+    if (Math.abs(sideAtPass) <= minimumSideDistance) return false; // Collision rather than a pass-by.
+    if (Math.abs(sideAtPass) >= hearingRange) return false;
+    return true;
+  }
+
+  // True when `car` is the other player and already got the sound for passing `player`.
+  otherPlayerHeardIt(player, car) {
+    return this.encounters.some(
+      (entry) => entry.player === car && entry.car === player && entry.started,
+    );
   }
 
   variantFor(car) {
