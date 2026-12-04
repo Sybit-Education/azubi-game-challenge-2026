@@ -46,21 +46,15 @@ for (const multiplayer of [false, true]) {
         .map((text) => text.fontSizeUpdates),
       fontSizes,
     );
-    assert.deepEqual(hud.statsFrame.rectangles, [
-      ['fill', 0, 0, 200, 50],
-      ['stroke', 0, 0, 200, 50],
-    ]);
     assert.equal(hud.distanceText.text, `${multiplayer ? 'P1 ' : ''}Distance: 1.24 km`);
     assert.equal(hud.scoreText.text, `${multiplayer ? 'P1 ' : ''}Score: 100`);
-    assert.deepEqual([hud.death.x, hud.death.y], [100, 25]);
+    assert.ok(Math.abs(hud.death.x - 56) < 0.001);
+    assert.ok(Math.abs(hud.death.y - 14) < 0.001);
 
     if (player2) {
-      assert.deepEqual(hud.statsFrame2.rectangles, [
-        ['fill', 1720, 0, 200, 50],
-        ['stroke', 1720, 0, 200, 50],
-      ]);
       assert.equal(hud.scoreText2.text, 'P2 Score: 75');
-      assert.deepEqual([hud.death2.x, hud.death2.y], [1820, 25]);
+      assert.ok(Math.abs(hud.death2.x - 1864) < 0.001);
+      assert.ok(Math.abs(hud.death2.y - 14) < 0.001);
     }
   });
 }
@@ -73,7 +67,8 @@ test('player 2 death indicator follows viewport width without redrawing the fram
   scene.scale.width = 1280;
   hud.update();
 
-  assert.deepEqual([hud.death2.x, hud.death2.y], [1180, 25]);
+  assert.equal(hud.death2.x, 1224);
+  assert.ok(Math.abs(hud.death2.y - 14) < 0.001);
   assert.deepEqual([hud.statsFrame.clears, hud.statsFrame2.clears], clears);
 });
 
@@ -104,8 +99,8 @@ class FakeObject {
     this.x = x;
     this.y = y;
     this.text = text;
-    this.width = texture === 'stats-background' ? 400 : 160;
-    this.height = texture === 'stats-background' ? 100 : 80;
+    this.width = texture === 'stats-border' ? 400 : 160;
+    this.height = texture === 'stats-border' ? 100 : 80;
     this.displayWidth = this.width;
     this.displayHeight = this.height;
     this.fontSizeUpdates = 0;

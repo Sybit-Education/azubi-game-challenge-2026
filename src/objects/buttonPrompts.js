@@ -35,12 +35,11 @@ export function addButtonPrompt(scene, button, size) {
   return image.setVisible(false);
 }
 
-// Shop hotbar: centres of the baked-in "1", "2", "3" (in hotbar image pixels,
-// same in hotbar.png and hotbarMultiplayer.png) and the button that buys each item.
+// Shop hotbar: centres of the item slots in the new P1/P2 item-shop assets.
 const SHOP_SLOTS = [
-  { x: 66, y: 44.5, button: 'a' }, // shield
-  { x: 235.5, y: 44.5, button: 'b' }, // shrink
-  { x: 403.5, y: 44.5, button: 'y' }, // extra life
+  { x: 0.16, y: 0.5, button: 'a' },
+  { x: 0.38, y: 0.5, button: 'b' },
+  { x: 0.6, y: 0.5, button: 'y' },
 ];
 const SHOP_PROMPT_SIZE = 77; // hotbar image pixels, covers the digit
 
@@ -48,7 +47,7 @@ const SHOP_PROMPT_SIZE = 77; // hotbar image pixels, covers the digit
 export function addShopPrompts(scene, hotbar) {
   return SHOP_SLOTS.map(({ x, y, button }) =>
     addButtonPrompt(scene, button, SHOP_PROMPT_SIZE * hotbar.scaleY)
-      .setPosition(hotbar.x + x * hotbar.scaleX, hotbar.y + y * hotbar.scaleY)
+      .setPosition(hotbar.x + x * hotbar.displayWidth, hotbar.y + y * hotbar.displayHeight)
       .setDepth(hotbar.depth + 1)
       .setScrollFactor(0),
   );
