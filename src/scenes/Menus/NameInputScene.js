@@ -453,6 +453,15 @@ export default class NameInputScene extends Phaser.Scene {
       return;
     }
 
+    if (
+      this.isMultiplayer &&
+      this.activePlayer === 1 &&
+      currentName.toLowerCase() === (this.playerNames[0] || '').trim().toLowerCase()
+    ) {
+      this.keyboardRumble('denied');
+      return;
+    }
+
     // Sets name
     this.playerNames[this.activePlayer] = currentName;
     this.keyboardRumble('enter');
@@ -583,13 +592,19 @@ export default class NameInputScene extends Phaser.Scene {
   // Updates chatar cells display
   updateSelection() {
     const hasName = (this.playerNames[this.activePlayer] || '').trim().length > 0;
+    const isDuplicateName =
+      this.isMultiplayer &&
+      this.activePlayer === 1 &&
+      (this.playerNames[1] || '').trim().toLowerCase() ===
+        (this.playerNames[0] || '').trim().toLowerCase();
     this.characterTexts.forEach((row, rowIndex) => {
       row.forEach((textObject, columnIndex) => {
         const isSelected = rowIndex === this.selectedRow && columnIndex === this.selectedColumn;
 
         // Checks if this is enter button and is disabled
         const isDisabledEnter =
-          textObject.text === 'ENTER' && !hasName && !this.isLeaderboardSearch;
+          textObject.text === 'ENTER' &&
+          ((!hasName && !this.isLeaderboardSearch) || isDuplicateName);
 
         // Sets color
         textObject.setColor(
