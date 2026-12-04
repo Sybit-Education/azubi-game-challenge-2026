@@ -63,6 +63,31 @@ test('game-over controls remain usable while leaderboard loading is pending', as
   scene.events.emit('shutdown');
 });
 
+test('multiplayer game-over labels show both player names', async () => {
+  globalThis.testLeaderboard = {
+    load: async () => ({ entries: [], isTampered: false }),
+    save: async () => {},
+  };
+  const { scene } = createScene();
+  globalThis.localStorage = {
+    getItem: (key) => ({ Playername: 'Alice', Playername2: 'Bob' })[key] ?? null,
+  };
+  scene.init({
+    distance: '1.00',
+    score: 0,
+    distance2: '2.00',
+    score2: 0,
+    isMultiplayer: true,
+  });
+
+  scene.create();
+
+  assert.equal(scene.p1Label.text, 'Alice');
+  assert.equal(scene.p2Label.text, 'Bob');
+  await waitForLeaderboardUpdates();
+  scene.events.emit('shutdown');
+});
+
 test('successive results are saved in order without losing either player', async () => {
   let releaseFirst;
   const firstLoad = new Promise((resolve) => (releaseFirst = resolve));
@@ -207,7 +232,7 @@ function createScene() {
   scene.registry = { get: () => undefined, set: () => {} };
   scene.add = {
     image: () => new FakeObject(),
-    text: () => new FakeObject(),
+    text: (_x, _y, text) => new FakeObject(text),
     graphics: () => new FakeObject(),
   };
   scene.children = { list: [] };
@@ -240,9 +265,10 @@ class FakeElement extends EventTarget {
 }
 
 class FakeObject extends EventEmitter {
-  constructor() {
+  constructor(text) {
     super();
     this.visible = true;
+    this.text = text;
   }
 
   getBounds() {
