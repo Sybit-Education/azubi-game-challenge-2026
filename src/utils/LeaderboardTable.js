@@ -126,7 +126,7 @@ export default class LeaderboardTable {
 
   createLeaderboardRow(entry, index, textStyle) {
     const name = entry.name || 'Unbekannt';
-    const displayName = entry.isTampered ? `${name} ⚠ manipuliert` : name;
+    const displayName = entry.isTampered ? `${name} ⚠` : name;
     const alpha = index <= 7 ? 1 - (index / 2) * 0.04 : 0.75;
 
     return {

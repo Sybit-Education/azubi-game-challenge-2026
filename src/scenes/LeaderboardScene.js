@@ -96,7 +96,7 @@ export default class LeaderboardScene extends Phaser.Scene {
       .text(
         this.scale.width / 2,
         this.scale.height / 12,
-        this.leaderboardTable.isTampered ? 'Leaderboard\n⚠ manipuliert' : 'Leaderboard',
+        this.leaderboardTable.isTampered ? 'Leaderboard ⚠' : 'Leaderboard',
         {
           fontFamily: 'Silkscreen',
           fontSize: this.leaderboardTable.isTampered ? '60px' : '90px',
