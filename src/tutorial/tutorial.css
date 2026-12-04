@@ -48,6 +48,10 @@
   overflow-y: auto;
   margin-top: 12px;
   padding: 8px;
+  font-family: system-ui, sans-serif;
+  font-size: 18px;
+  scrollbar-color: var(--tutorial-green) transparent;
+  scrollbar-width: thin;
 }
 
 .tutorial-header,
@@ -72,12 +76,19 @@
 
 #tutorial-dialog h2 {
   margin: 4px 0 12px;
+  font-family: 'Tiny5', sans-serif;
   font-size: clamp(30px, 4vw, 38px);
   line-height: 1.1;
+  text-wrap: balance;
 }
 
 #tutorial-dialog p {
-  line-height: 1.35;
+  line-height: 1.5;
+}
+
+.tutorial-content > p {
+  margin: 0 0 12px;
+  text-wrap: pretty;
 }
 
 .tutorial-location {
@@ -94,6 +105,7 @@
   background: var(--tutorial-green);
   color: #000000;
   font: inherit;
+  font-family: 'Tiny5', sans-serif;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -201,7 +213,9 @@
 
 .tutorial-hint {
   margin-bottom: 0;
-  font-size: 18px;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 #tutorial-highlight {
