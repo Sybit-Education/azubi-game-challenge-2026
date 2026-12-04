@@ -490,11 +490,11 @@ export default class ChristmasScene extends Phaser.Scene {
     ];
 
     this.selectedIndex = 0;
+    this.hasControllerSelection = false;
     this.previousHorizontalInput = { left: false, right: false };
     this.previousVerticalInput = { up: false, down: false };
     this.hasReadHorizontalInput = false;
     this.hasReadVerticalInput = false;
-    this.selectButton(this.menuButtons[0].button);
 
     // Outline showing where the controller is (drawn in update())
     this.twoPlayerButton = twoPlayerButton;
@@ -514,6 +514,18 @@ export default class ChristmasScene extends Phaser.Scene {
 
   update() {
     this.InputManager.update();
+    const controls = this.InputManager.getControlsP1;
+    const controllerInput =
+      controls.padLeft ||
+      controls.padRight ||
+      controls.padUp ||
+      controls.padDown ||
+      controls.button3 ||
+      controls.button4;
+    if (this.InputManager.usingGamepad && controllerInput) {
+      this.hasControllerSelection = true;
+    }
+
     const outlineTarget = this.isMultiplayerSelected
       ? this.twoPlayerButton
       : this.menuButtons?.[this.selectedIndex]?.button;
@@ -521,11 +533,12 @@ export default class ChristmasScene extends Phaser.Scene {
       this,
       this.selectionOutline,
       outlineTarget,
-      this.InputManager.usingGamepad,
+      this.InputManager.usingGamepad && this.hasControllerSelection,
     );
     // Parallax follows the controller's selection like it follows the mouse
-    if (this.InputManager.usingGamepad) this.parallax?.focusOn(outlineTarget);
-    const controls = this.InputManager.getControlsP1;
+    if (this.InputManager.usingGamepad && this.hasControllerSelection) {
+      this.parallax?.focusOn(outlineTarget);
+    }
     // Only Player 1's controller navigates the menu
     const menuLeft = controls.padLeft;
     const menuRight = controls.padRight;
@@ -577,7 +590,8 @@ export default class ChristmasScene extends Phaser.Scene {
     }
 
     // While the controller is on Play, slide out the 2-player button like a mouse hover does
-    const playSelected = this.selectedIndex === 0 && this.InputManager.usingGamepad;
+    const playSelected =
+      this.selectedIndex === 0 && this.InputManager.usingGamepad && this.hasControllerSelection;
     if (playSelected !== this.playSelectedByController) {
       this.playSelectedByController = playSelected;
       if (playSelected) this.revealTwoPlayerButton();

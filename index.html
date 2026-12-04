@@ -38,7 +38,7 @@
 
     <section id="game-over-ui" class="accessible-layer" hidden>
       <div id="game-over-result">
-        <h2 id="game-over-title" class="sr-only">game over</h2>
+        <h2 id="game-over-title" class="sr-only" tabindex="-1">game over</h2>
 
         <p class="sr-only">Score: <span id="final-score"></span> Pts</p>
         <p class="sr-only">Distance: <span id="final-distance"></span> Km</p>
@@ -162,36 +162,10 @@
       <dialog id="settings-dialog" aria-labelledby="settings-title">
         <h2 id="settings-title" class="sr-only">Settings</h2>
 
+        <button id="close-settings" type="button" autofocus>Close</button>
+
         <label class="sr-only" for="accessible-toggle">accessibility mode</label>
         <input id="accessible-toggle" type="checkbox" />
-
-        <button
-          id="vibration-setting"
-          type="button"
-          aria-label="Haptic feedback: full"
-          aria-expanded="false"
-          aria-controls="vibration-choice-1 vibration-choice-2"
-        >
-          haptic feedback
-        </button>
-        <button id="vibration-choice-1" type="button" hidden disabled>reduced</button>
-        <button id="vibration-choice-2" type="button" hidden disabled>off</button>
-
-        <button
-          id="joycon-controls-setting"
-          type="button"
-          aria-label="Joy-Con controls: full joystick"
-        >
-          joy-con controls
-        </button>
-
-        <button id="music-volume-down" type="button" aria-label="Music volume down">
-          music volume down
-        </button>
-        <button id="music-volume-up" type="button" aria-label="Music volume up">
-          music volume up
-        </button>
-        <p id="music-volume-status" class="sr-only" aria-live="polite"></p>
 
         <label class="sr-only" for="game-mode-menu">game mode</label>
         <button
@@ -211,8 +185,36 @@
         >
           Christmas mode
         </button>
+
+        <button
+          id="joycon-controls-setting"
+          type="button"
+          aria-label="Joy-Con controls: full joystick"
+        >
+          joy-con controls
+        </button>
+
+        <button id="music-volume-down" type="button" aria-label="Music volume down">
+          music volume down
+        </button>
+        <button id="music-volume-up" type="button" aria-label="Music volume up">
+          music volume up
+        </button>
+        <p id="music-volume-status" class="sr-only" aria-live="polite"></p>
+
+        <button
+          id="vibration-setting"
+          type="button"
+          aria-label="Haptic feedback: full"
+          aria-expanded="false"
+          aria-controls="vibration-choice-1 vibration-choice-2"
+        >
+          haptic feedback
+        </button>
+        <button id="vibration-choice-1" type="button" hidden disabled>reduced</button>
+        <button id="vibration-choice-2" type="button" hidden disabled>off</button>
+
         <p class="sr-only">press escape to close the settings dialog.</p>
-        <button id="close-settings" type="button" autofocus>Close</button>
       </dialog>
     </section>
 
@@ -317,6 +319,7 @@
     }
 
     #game-mode-menu,
+    #joycon-controls-setting,
     #christmas-mode-choice,
     #accessible-toggle,
     #music-volume-down,
