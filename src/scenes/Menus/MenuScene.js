@@ -113,8 +113,8 @@ export default class MenuScene extends Phaser.Scene {
       this.scene.start('LeaderboardScene');
     };
     leaderboardBtn.addEventListener('click', openLeaderboard);
-    [playBtn, multiplayerBtn, settingsBtn, creditBtn, leaderboardBtn, tutorialBtn].forEach((button) =>
-      preserveNativeKeyboard(this, button),
+    [playBtn, multiplayerBtn, settingsBtn, creditBtn, leaderboardBtn, tutorialBtn].forEach(
+      (button) => preserveNativeKeyboard(this, button),
     );
 
     const openCredits = () => {

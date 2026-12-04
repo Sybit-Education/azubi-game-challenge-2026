@@ -11,6 +11,7 @@
   margin: 0;
   padding: 0;
   border: 0;
+  overflow: hidden;
   background: transparent;
   color: #ffffff;
   font-family: 'Tiny5', sans-serif;
@@ -148,12 +149,42 @@
   gap: 10px;
 }
 
+.tutorial-controls span {
+  /* Tiny5 has no arrow glyphs */
+  font-family: system-ui, sans-serif;
+}
+
 .tutorial-controls [data-direction='up'] {
   grid-column: 2;
 }
 
 .tutorial-controls [data-direction='left'] {
   grid-column: 1;
+}
+
+.tutorial-keys {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.35;
+}
+
+.tutorial-keys strong {
+  color: var(--tutorial-green);
+  font-weight: normal;
+}
+
+.tutorial-shop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#tutorial-dialog .tutorial-shop button {
+  flex: 1 1 auto;
+}
+
+.tutorial-shop small {
+  font-size: 0.8em;
 }
 
 #tutorial-feedback {
