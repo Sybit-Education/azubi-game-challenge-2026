@@ -6,6 +6,7 @@ export default class RoadObject extends Phaser.GameObjects.Image {
 
     this.gameScene = scene;
     this.lane = lane;
+    this.generation = 0;
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -24,7 +25,25 @@ export default class RoadObject extends Phaser.GameObjects.Image {
     const bottomLimit = this.gameScene.scale.height + this.displayHeight / 2 + buffer;
 
     if (this.y >= bottomLimit) {
-      this.destroy();
+      this.release();
     }
+  }
+
+  release() {
+    this.generation++;
+    this.gameScene.tweens.killTweensOf(this);
+    this.flightTween?.stop();
+    this.flightTween = null;
+    this.gameScene.warnedIce?.get(this.gameScene.car)?.delete(this);
+    this.gameScene.dangerAnnouncements?.advice.delete(this);
+    const announcements = this.gameScene.itemAnnouncements;
+    announcements?.announcedBoxes.delete(this);
+    if (announcements?.currentBox === this) {
+      this.gameScene.speech.cancel('item');
+      announcements.currentBox = null;
+    }
+    this.body.enable = false;
+    this.setActive(false);
+    this.setVisible(false);
   }
 }

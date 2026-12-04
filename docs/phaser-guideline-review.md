@@ -33,13 +33,9 @@ On touch-only devices the player cannot control the game, contrary to the guide'
 
 **Recommendation:** Add visible, appropriately sized touch controls and merge their state into the same source-agnostic input state used by keyboard and gamepad input.
 
-### [P2] Remove Arcade colliders when road objects despawn
+### [P2] Remove Arcade colliders when road objects despawn (resolved)
 
-[`GameScene.createRoadObject`](../src/scenes/GameScene.js#L173-L220) creates new overlap/collider instances for individual coins, items, and obstacles. Those road objects are later destroyed when collected or when they leave the screen, but the collider handles are not retained or destroyed. Phaser's Arcade Physics API exposes `Collider.destroy()` to remove a collider from the world ([API reference](https://docs.phaser.io/api-documentation/class/physics-arcade-collider)).
-
-Because the scene continuously spawns objects, the world's collider list can grow for the lifetime of a run and keep adding collision work after the associated objects are gone.
-
-**Recommendation:** Prefer persistent colliders against physics groups or pooled objects; otherwise retain each collider and destroy it when its road object is destroyed.
+The collider leak was already fixed by destroying individual collider handles when their objects or players were destroyed. Road objects now use per-type Arcade Physics groups and are reused after collection or despawn, with persistent group colliders per player instead of per-spawn colliders.
 
 ### [P2] Re-layout active scenes on resize
 

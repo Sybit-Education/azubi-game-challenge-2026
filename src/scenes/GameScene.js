@@ -201,6 +201,7 @@ export default class GameScene extends Phaser.Scene {
 
     this.elapsedTime = 0;
     this.roadObjects = [];
+    this.roadObjectGroups = {};
     this.currentLaneDanger = null;
     this.createPlayer();
     this.ItemManager = new ItemManager(this);
@@ -482,7 +483,7 @@ export default class GameScene extends Phaser.Scene {
     const value = coin.value * car.coinMultiplier;
     this.sound.play('collect-coin', { volume: 0.3 });
     this.InputManager.rumbleCoin(car === this.secondCar ? 2 : 1);
-    coin.destroy();
+    coin.release();
     car.increase_score(value);
 
     if (car === this.car) {
@@ -495,7 +496,7 @@ export default class GameScene extends Phaser.Scene {
   collectExtraLife(car, item) {
     if (!item.active) return;
 
-    item.destroy();
+    item.release();
     this.InputManager.rumbleEffect(car === this.secondCar ? 2 : 1, 'heart');
     if (car === this.car) {
       this.ItemManager.itemExtraLife(1);
@@ -533,7 +534,7 @@ export default class GameScene extends Phaser.Scene {
   collectItem(car, item) {
     if (!item.active) return;
 
-    item.destroy();
+    item.release();
     if (car === this.car) {
       this.ItemManager.itemRandom(1);
     } else if (car === this.secondCar) {

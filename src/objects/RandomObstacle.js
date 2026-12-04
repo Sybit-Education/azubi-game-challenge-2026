@@ -24,17 +24,19 @@ const HITBOX_OFFSETS_BY_TEXTURE = {
 
 export default class RandomObstacle extends Obstacle {
   constructor(scene, x, y, lane) {
+    super(scene, x, y, 'random-object1', lane);
+    this.randomizeTexture();
+  }
+
+  randomizeTexture() {
+    const scene = this.gameScene;
     const scaleFactor = Math.min(scene.scale.width / 1920, scene.scale.height / 1080);
-    let randomInt;
-    if (scene.registry.get('gameMode') === 'christmas') {
-      randomInt = Phaser.Math.Between(5, 7);
-    } else {
-      randomInt = Phaser.Math.Between(1, 4);
-    }
-
+    const randomInt =
+      scene.registry.get('gameMode') === 'christmas'
+        ? Phaser.Math.Between(5, 7)
+        : Phaser.Math.Between(1, 4);
     const texture = `random-object${randomInt}`;
-
-    super(scene, x, y, texture, lane);
+    this.setTexture(texture);
 
     this.hitboxScale = HITBOX_SCALES_BY_TEXTURE[texture];
     this.hitboxOffset = HITBOX_OFFSETS_BY_TEXTURE[texture];

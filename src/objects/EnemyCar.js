@@ -10,6 +10,10 @@ export default class EnemyCar extends Obstacle {
     super(scene, x, y, texture, lane);
   }
 
+  randomizeTexture() {
+    this.setTexture(`enemy-car${Phaser.Math.Between(1, 3)}`);
+  }
+
   move(time, delta) {
     this.speed = Math.min(1600, 400 + time * 0.005);
 
@@ -21,7 +25,7 @@ export default class EnemyCar extends Obstacle {
     const bottomLimit = this.gameScene.scale.height + this.displayHeight / 2 + buffer;
 
     if (this.y >= bottomLimit) {
-      this.destroy();
+      this.release();
     }
   }
 }

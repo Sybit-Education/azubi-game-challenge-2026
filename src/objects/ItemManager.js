@@ -425,7 +425,7 @@ export default class ItemManager {
       duration: 1000,
     });
 
-    tweens.addCounter({
+    target.flightTween = tweens.addCounter({
       from: 0,
       to: 1,
       duration: 1000,
@@ -584,7 +584,7 @@ export default class ItemManager {
       console.log('Multiplier disabled');
     });
 
-    item.destroy();
+    item.release();
   }
 
   itemShop() {

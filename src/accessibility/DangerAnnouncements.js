@@ -145,11 +145,15 @@ export default class DangerAnnouncements {
     }
 
     this.stopClips();
+    const generation = obstacle.generation;
     scene.speech.speak(advice, {
       key: 'danger',
       // Danger beats coin and item announcements.
       interrupt: true,
-      isValid: () => scene.registry.get('accessibility enabled') && this.isStillAhead(obstacle),
+      isValid: () =>
+        obstacle.generation === generation &&
+        scene.registry.get('accessibility enabled') &&
+        this.isStillAhead(obstacle),
     });
   }
 
