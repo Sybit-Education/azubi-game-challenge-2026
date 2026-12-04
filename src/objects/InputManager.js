@@ -186,7 +186,7 @@ const REDUCED_EFFECTS = new Set(['heart', 'coinMultiplier']);
 // Registry key: 'keyboard' | 'pointer' | 'gamepad' | 'joycon'
 export const LAST_INPUT_KEY = 'lastInputDevice';
 
-function readBrowserGamepads() {
+export function readBrowserGamepads() {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
     return [];
   }
@@ -197,7 +197,7 @@ function readBrowserGamepads() {
   }
 }
 
-function readPad(pad) {
+export function readPad(pad) {
   const [axisX, axisY] = pad?.axes ?? [0, 0];
   const stick = stickDirections(axisX, axisY);
   const dpad = pad?.dpad ?? {};

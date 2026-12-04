@@ -23,6 +23,10 @@ import countdown3Url from './gameplay/splits/countdown-3.wav?url';
 import countdown2Url from './gameplay/splits/countdown-2.wav?url';
 import countdown1Url from './gameplay/splits/countdown-1.wav?url';
 import countdownGoUrl from './gameplay/splits/countdown-go.wav?url';
+import dangerGoLeftUrl from './gameplay/splits/danger-go-left.wav?url';
+import dangerGoRightUrl from './gameplay/splits/danger-go-right.wav?url';
+import dangerDoubleLeftUrl from './gameplay/splits/danger-double-left.wav?url';
+import dangerDoubleRightUrl from './gameplay/splits/danger-double-right.wav?url';
 import sensorBeepUrl from './gameplay/sensor-beep.wav?url';
 import carPassByUrl from './gameplay/car-pass-by-spatial.wav?url';
 import carPassByJohnnyUrl from './gameplay/car-pass-by-johnnyfarmer-spatial.wav?url';
@@ -31,7 +35,6 @@ import changeSizeUrl from './gameplay/change-size.wav?url';
 import collisionHitUrl from './gameplay/collision-hit.wav?url';
 import collisionImpactUrl from './gameplay/collision-impact.mp3?url';
 import collisionBangUrl from './gameplay/collision-bang.mp3?url';
-import roadEdgeHitUrl from './gameplay/road-edge-hit.wav?url';
 import roadEdgeScrapeUrl from './gameplay/road-edge-scrape.wav?url';
 import iceWarningUrl from './gameplay/ice-warning.wav?url';
 import duckQuack1Url from './gameplay/duck-quack-1.mp3?url';
@@ -198,10 +201,13 @@ export function preloadGameplaySounds(scene) {
   loadSound(scene, 'collision-hit', collisionHitUrl);
   loadSound(scene, 'collision-impact', collisionImpactUrl);
   loadSound(scene, 'collision-bang', collisionBangUrl);
-  loadSound(scene, 'road-edge-hit', roadEdgeHitUrl);
   loadSound(scene, 'road-edge-scrape', roadEdgeScrapeUrl);
   loadSound(scene, 'ice-warning', iceWarningUrl);
   loadSound(scene, 'gnomescream', gnomeScreamUrl);
+  loadSound(scene, 'danger-go-left', dangerGoLeftUrl);
+  loadSound(scene, 'danger-go-right', dangerGoRightUrl);
+  loadSound(scene, 'danger-double-left', dangerDoubleLeftUrl);
+  loadSound(scene, 'danger-double-right', dangerDoubleRightUrl);
   for (const sound of duckQuackSounds) {
     loadSound(scene, sound.key, sound.url);
   }

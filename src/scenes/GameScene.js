@@ -12,10 +12,11 @@ import CarPassBy from '../../audio/CarPassBy.js';
 import ItemManager from '../objects/ItemManager.js';
 import { updateGameScene } from './GameSceneFrame.js';
 import { createRoadObject } from './GameSceneRoadObjects.js';
-import RandomObstacle from '../objects/RandomObstacle.js';
+import { isHazard } from './GameSceneWarnings.js';
 import CoinAnnouncements from '../accessibility/CoinAnnouncements.js';
 import LaneAnnouncements from '../../audio/LaneAnnouncements.js';
 import ItemAnnouncements from '../accessibility/ItemAnnouncements.js';
+import DangerAnnouncements from '../accessibility/DangerAnnouncements.js';
 import GameSpeech from '../../audio/GameSpeech.js';
 import Flickereffect from '../scenes/FlickerEffect.js';
 import Nametag from '../objects/Nametag.js';
@@ -234,6 +235,7 @@ export default class GameScene extends Phaser.Scene {
     this.coinAnnouncements = new CoinAnnouncements(this);
     this.laneAnnouncements = new LaneAnnouncements(this);
     this.itemAnnouncements = new ItemAnnouncements(this);
+    this.dangerAnnouncements = new DangerAnnouncements(this);
     this.createTrack();
     this.createNametags();
     this.createWalls();
@@ -371,6 +373,7 @@ export default class GameScene extends Phaser.Scene {
       canvas.removeAttribute('tabindex');
       this.roadEdgeScrape.destroy();
       this.iceWarning.destroy();
+      this.dangerAnnouncements.destroy();
     });
   }
 
@@ -544,7 +547,7 @@ export default class GameScene extends Phaser.Scene {
         scale: { min: 0.2, max: 0.4 },
         alpha: 0.4,
         gravityY: 10,
-        frequency: 20,
+        frequency: 60,
       })
       .setDepth(9999);
   }
@@ -598,14 +601,8 @@ export default class GameScene extends Phaser.Scene {
   }
 
   getObstaclesForAudio() {
-    return [
-      ...this.roadObjects.filter(
-        (object) =>
-          !object.isDuck && (object instanceof EnemyCar || object instanceof RandomObstacle),
-      ),
-      this.car,
-      this.secondCar,
-    ];
+    // Harmless ducks and gnomes do not make the sensor beep.
+    return [...this.roadObjects.filter(isHazard), this.car, this.secondCar];
   }
 
   getCarsForAudio() {

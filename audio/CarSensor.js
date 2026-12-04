@@ -2,6 +2,8 @@ const FAST_BEEP_MS = 140;
 const SLOW_BEEP_MS = 900;
 const WARNING_SECONDS = 4;
 const REACTION_SECONDS = 2;
+// Headphones can't tell front from back, so beeps for cars behind you play lower.
+const BEHIND_DETUNE = -700; // cents (a fifth down)
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -117,10 +119,33 @@ export function nearestCar(player, cars) {
   return nearest;
 }
 
+/**
+ * Where the beep for `other` should come from.
+ * - In your path (the cars overlap sideways): both ears (pan 0)
+ * - Beside you: only the left or the right ear (pan -1 / 1)
+ * Only hard pans are used: Phaser sends every sound through a 3D panner that makes it
+ * stereo first, and a stereo sound panned halfway still plays clearly in both ears.
+ *
+ * @returns {{ pan: number, behind: boolean }} behind: the other car is fully behind you
+ */
+export function beepDirection(player, other) {
+  const playerBody = player.body;
+  const otherBody = other.body;
+
+  let pan = 0;
+  if (otherBody.right <= playerBody.left) pan = -1;
+  else if (otherBody.left >= playerBody.right) pan = 1;
+
+  // y grows downward, so "behind" means below the player car
+  const behind = otherBody.top >= playerBody.bottom;
+  return { pan, behind };
+}
+
 export default class CarSensor {
   constructor(scene, player, detune = 0) {
     this.scene = scene;
     this.player = player;
+    this.detune = detune;
     this.sinceLastBeep = Infinity; // Allow the first beep to play immediately.
     this.urgent = false;
     this.sound = scene.sound.add('car-sensor', { volume: 0.18, detune });
@@ -184,9 +209,8 @@ export default class CarSensor {
     if (this.scene.sound.locked || this.sound.isPlaying) return;
     if (this.sinceLastBeep < warning.interval) return;
 
-    // pan: -1 = left, 0 = center, 1 = right.
-    const roadHalfWidth = this.scene.track1.displayWidth / 2;
-    const pan = clamp((warning.car.x - this.player.x) / roadHalfWidth, -1, 1);
-    if (this.sound.play({ pan })) this.sinceLastBeep = 0;
+    const { pan, behind } = beepDirection(this.player, warning.car);
+    const detune = this.detune + (behind ? BEHIND_DETUNE : 0);
+    if (this.sound.play({ pan, detune })) this.sinceLastBeep = 0;
   }
 }
