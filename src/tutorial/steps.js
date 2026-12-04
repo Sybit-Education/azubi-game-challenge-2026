@@ -5,15 +5,15 @@ export const tutorialSteps = [
     id: 'welcome',
     title: 'Willkommen bei Sybit Kart!',
     description:
-      'Fahre so weit wie möglich, sammle Münzen und weiche Hindernissen aus. Zuerst zeigen wir dir das Menü, danach übst du alles Wichtige auf einer Übungsstrecke – ohne Zeitdruck und ohne Game Over.',
-    location: 'Die Anleitung öffnest du jederzeit über HOW TO PLAY unten links im Hauptmenü.',
+      'Fahre möglichst weit, sammle Münzen und weiche Hindernissen aus. Danach übst du alles auf einer sicheren Strecke – ohne Zeitdruck und Game Over.',
+    location: 'Du findest HOW TO PLAY unten links im Hauptmenü.',
     target: 'tutorial',
   },
   {
     id: 'play',
     title: 'Hier startest du dein Rennen',
     description:
-      'PLAY startet ein Rennen für eine Person. Zeigst du mit Maus oder Controller auf PLAY, erscheint daneben 2 PLAYER für ein Rennen zu zweit. Danach gibst du deinen Namen ein, und nach dem Countdown geht es los.',
+      'Mit PLAY startest du allein. Zeigst du auf PLAY, kannst du mit 2 PLAYER zu zweit starten. Danach gibst du deinen Namen ein; nach dem Countdown beginnt das Rennen.',
     location: 'PLAY befindet sich links im Hauptmenü, über SETTINGS.',
     target: 'play',
   },
@@ -21,7 +21,7 @@ export const tutorialSteps = [
     id: 'settings',
     title: 'Deine Einstellungen',
     description:
-      'Unter SETTINGS wählst du zwischen Standard- und Weihnachtsmodus und stellst die Musiklautstärke ein. Der Accessibility Mode sagt Spuren, Autos, Münzen und Items per Sprache und Ton an. Für Joy-Cons stellst du hier die Steuerung (Joystick oder SL/SR als Pedale) und die Vibration ein.',
+      'Wähle Standard- oder Weihnachtsmodus und stelle die Musik ein. Accessibility Mode sagt Spuren, Autos, Münzen und Items per Sprache und Ton an. Für Joy-Cons stellst du Steuerung (Joystick oder SL/SR-Pedale) und Vibration ein.',
     location: 'SETTINGS befindet sich links im Hauptmenü, direkt unter PLAY.',
     target: 'settings',
   },
@@ -31,9 +31,8 @@ export const tutorialSteps = [
     practice: 'steering',
     title: 'Steuere dein Auto',
     description:
-      'Die Straße hat vier Spuren. Mit A und D wechselst du eine Spur nach links oder rechts. W gibt Gas und bringt dich nach vorne, S bremst und lässt dich zurückfallen. Probiere alle vier Richtungen aus!',
-    location:
-      'Lenkst du auf der äußersten Spur weiter nach außen, prallst du gegen die Wand und kannst kurz nicht lenken.',
+      'Die Straße hat vier Spuren: A/D wechseln die Spur, W gibt Gas, S bremst. Probiere alle vier Richtungen!',
+    location: 'Auf der äußersten Spur stößt du an die Wand und kannst kurz nicht lenken.',
     keys: [
       ['Tastatur', 'A / D lenken, W Gas, S Bremse'],
       ['Controller', 'Stick oder Steuerkreuz lenken, Stick hoch / runter: Gas / Bremse'],
@@ -48,9 +47,8 @@ export const tutorialSteps = [
     practice: 'coin',
     title: 'Sammle Münzen',
     description:
-      'Jede Münze bringt dir 50 Punkte und eine Münze für den Shop. Fahre über die markierte Münze: Wechsle die Spur und gib Gas.',
-    location:
-      'Deine Punkte siehst du oben links bei SCORE, deine Shop-Münzen neben der Shop-Leiste.',
+      'Jede Münze gibt dir 50 Punkte und eine Shop-Münze. Fahre über die markierte Münze: Spur wechseln, Gas geben.',
+    location: 'SCORE oben links zeigt deine Punkte; Shop-Münzen stehen neben der Leiste.',
     target: 'coin',
     start: 'Fahre zur markierten Münze oder überspringe die Übung.',
   },
@@ -60,9 +58,8 @@ export const tutorialSteps = [
     practice: 'obstacle',
     title: 'Weiche Hindernissen aus',
     description:
-      'Andere Autos und Absperrungen stehen dir im Weg. Ein Zusammenstoß beendet dein Rennen – außer du hast gerade ein Schild oder ein Extraleben. Wechsle jetzt die Spur, um am markierten Auto vorbeizukommen.',
-    location:
-      'Hindernisse kommen von oben auf dich zu. Im Rennen wird die Straße mit der Zeit immer schneller.',
+      'Autos und Absperrungen beenden bei einem Zusammenstoß das Rennen – außer Schild oder Extraleben schützen dich. Wechsle jetzt die Spur, um am markierten Auto vorbeizufahren.',
+    location: 'Hindernisse kommen von oben; das Rennen wird mit der Zeit schneller.',
     target: 'enemy',
     start: 'Wechsle die Spur oder überspringe die Übung. Hier kann dir nichts passieren.',
   },
@@ -72,8 +69,8 @@ export const tutorialSteps = [
     practice: 'item',
     title: 'Mystery-Boxen',
     description:
-      'Eine Mystery-Box gibt dir einen zufälligen Effekt: Schild (8 Sekunden unverwundbar), Magnet (zieht Münzen an), Schrumpfen, Wachsen oder Schwindel (das Bild schwankt). Fahre in die markierte Box!',
-    location: 'Aktive Effekte erscheinen mit ihrer Restzeit oben links unter deinen Punkten.',
+      'Mystery-Boxen geben zufällig Schild (8 Sek.), Magnet, Schrumpfen, Wachsen oder Schwindel. Fahre in die markierte Box!',
+    location: 'Aktive Effekte und Restzeit stehen oben links unter den Punkten.',
     target: 'item',
     start: 'Fahre in die Mystery-Box oder überspringe die Übung.',
   },
@@ -83,9 +80,9 @@ export const tutorialSteps = [
     practice: 'shop',
     title: 'Der Shop',
     description:
-      'Mit deinen Münzen kaufst du jederzeit während des Rennens: 1 = Schild (35 Münzen), 2 = Schrumpfen (25 Münzen), 3 = Extraleben (40 Münzen). Für die Übung bekommst du 100 Münzen. Kauf dir etwas!',
+      'Kaufe im Rennen Items mit Münzen: Schild 35, Schrumpfen 25, Extraleben 40. Für die Übung hast du 100 Münzen.',
     location:
-      'Die Shop-Leiste ist oben links. Ein Extraleben kannst du nur einzeln haben. Zu zweit sind alle Items 10 Münzen günstiger.',
+      'Die Shop-Leiste ist oben links. Nur ein Extraleben gleichzeitig – im 2-Spieler-Modus kosten Items 10 Münzen weniger.',
     keys: [
       ['Tastatur', '1 / 2 / 3 (Person 2: Ziffernblock 1 / 2 / 3)'],
       ['Controller', 'A / B / Y'],
@@ -98,9 +95,9 @@ export const tutorialSteps = [
     track: true,
     title: 'Extras und Gefahren',
     description:
-      'Das Herz ist ein Extraleben und fängt einen Zusammenstoß ab. Der Münz-Multiplikator verdoppelt 10 Sekunden lang deine Punkte und Münzen. Auf der Öl-Pfütze rutschst du eine Spur zur Seite und kannst kurz nicht lenken. Enten schleuderst du einfach von der Straße.',
+      'Das Herz ist ein Extraleben und fängt einen Zusammenstoß ab. Der Münz-Multiplikator verdoppelt Punkte und Münzen für 10 Sekunden. Öl lässt dich eine Spur rutschen und kurz nicht lenken. Enten schleuderst du weg.',
     christmasDescription:
-      'Das Herz ist ein Extraleben und fängt einen Zusammenstoß ab. Der Münz-Multiplikator verdoppelt 10 Sekunden lang deine Punkte und Münzen. Auf Eis rutschst du eine Spur zur Seite und kannst kurz nicht lenken. Gartenzwerge schleuderst du einfach von der Straße.',
+      'Das Herz ist ein Extraleben und fängt einen Zusammenstoß ab. Der Münz-Multiplikator verdoppelt Punkte und Münzen für 10 Sekunden. Eis lässt dich eine Spur rutschen und kurz nicht lenken. Gartenzwerge schleuderst du weg.',
     location: 'Fahre ruhig über alles drüber und schau, was passiert.',
     target: 'car',
   },
@@ -109,8 +106,8 @@ export const tutorialSteps = [
     track: true,
     title: 'Behalte alles im Blick',
     description:
-      'Oben links stehen DISTANCE (gefahrene Kilometer) und SCORE (Punkte). Darunter siehst du die Shop-Leiste, deine Münzen und aktive Effekte. Unten links zeigt der Tacho dein Tempo. Nach einem Zusammenstoß kannst du dich in die Rangliste eintragen.',
-    location: 'Im Rennen zählt die Strecke: Je weiter du kommst, desto besser.',
+      'DISTANCE (Kilometer) und SCORE (Punkte) stehen oben links. Darunter: Shop, Münzen und aktive Effekte. Unten links zeigt der Tacho dein Tempo. Nach einem Zusammenstoß kannst du dich in die Rangliste eintragen.',
+    location: 'Je weiter du fährst, desto besser dein Ergebnis.',
     target: 'hud',
   },
   {
@@ -118,7 +115,7 @@ export const tutorialSteps = [
     track: true,
     title: 'Zu zweit spielen',
     description:
-      'Mit 2 PLAYER fahrt ihr gleichzeitig. Person 1 steuert mit W A S D und kauft mit 1 / 2 / 3, Person 2 mit den Pfeiltasten und dem Ziffernblock. Mit zwei Joy-Cons fährt der rechte für Person 1, der linke für Person 2. Das Rennen endet, wenn beide verunglückt sind. Es gewinnt, wer weiter gefahren ist.',
+      'Mit 2 PLAYER fahrt ihr gleichzeitig. Person 1: W/A/S/D und 1/2/3. Person 2: Pfeiltasten und Ziffernblock. Mit zwei Joy-Cons fährt rechts für Person 1, links für Person 2. Wer weiter kommt, gewinnt; das Rennen endet, wenn beide verunglücken.',
     location: 'Probiere es aus: Hier steuern die Pfeiltasten das zweite Auto.',
     target: 'car2',
   },
@@ -127,7 +124,7 @@ export const tutorialSteps = [
     track: true,
     title: 'Bereit für dein Rennen?',
     description:
-      'Lenke, sammle Münzen, nutze den Shop und weiche Hindernissen aus. Mit „Rennen starten“ beginnt ein Rennen für eine Person.',
+      'Lenke, sammle Münzen, nutze den Shop und weiche Hindernissen aus. „Rennen starten“ beginnt ein Einzelrennen.',
     location: 'Mit „Schließen“ kehrst du ins Hauptmenü zurück.',
     target: 'car',
   },
