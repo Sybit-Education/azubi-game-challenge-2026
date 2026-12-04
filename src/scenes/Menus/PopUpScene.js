@@ -126,13 +126,13 @@ export default class PopUpScene extends Phaser.Scene {
     this._initAccessibilityState();
 
     this._closing = false;
+    this._createButtonPrompts(); // before the layout, so _panelObjects can include them
     this._buildLayout(width, height);
     this._setupGameModeDropdown();
     this._setupAccessibilitySwitch();
     this._setupCloseHandlers();
     this._setupHtmlEventHandlers();
     this._setupGamepadNavigation();
-    this._createButtonPrompts();
     this._animateIn(width);
 
     this._html.dialog.showModal();
@@ -451,6 +451,7 @@ export default class PopUpScene extends Phaser.Scene {
     this._panelObjects = [
       background,
       this._closeButton,
+      this._selectPrompt,
       settingsLabel,
       accessibilityLabel,
       gamemodeLabel,
@@ -1187,7 +1188,7 @@ export default class PopUpScene extends Phaser.Scene {
   /** Initialises `selectedIndex` and builds the first `navigationItems` array. */
   _setupGamepadNavigation() {
     this.selectedIndex = 0;
-    this.hasControllerSelection = false;
+    this.hasControllerSelection = true;
     this._previousUp = false;
     this._previousDown = false;
     this._hasReadVerticalInput = false;
