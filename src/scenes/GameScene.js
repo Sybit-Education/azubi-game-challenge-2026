@@ -20,6 +20,17 @@ import GameSpeech from '../../audio/GameSpeech.js';
 import Flickereffect from '../scenes/FlickerEffect.js';
 import Nametag from '../objects/Nametag.js';
 
+const SHOP_ART = {
+  singleplayer: {
+    width: 2064,
+    visible: { x: 28, y: 31, width: 2010, height: 458 },
+  },
+  multiplayer: {
+    width: 1536,
+    visible: { x: 14, y: 329, width: 1508, height: 355 },
+  },
+};
+
 export default class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
@@ -272,16 +283,26 @@ export default class GameScene extends Phaser.Scene {
     const hotbarTexture = this.isMultiplayer
       ? 'itemshop-ui-border-multiplayer'
       : 'itemshop-ui-border-singleplayer';
+    const shopArt = this.isMultiplayer ? SHOP_ART.multiplayer : SHOP_ART.singleplayer;
+    const referenceArt = SHOP_ART.singleplayer;
+    const referenceScale = 0.25 * scaleFactor;
+    const shopScaleX = (referenceArt.visible.width * referenceScale) / shopArt.visible.width;
+    const shopScaleY = (referenceArt.visible.height * referenceScale) / shopArt.visible.height;
+    const shopLeft =
+      this.hud.statsBackground.x * scaleFactor + referenceArt.visible.x * referenceScale;
+    const shopTop =
+      this.hud.statsBackground.displayHeight + referenceArt.visible.y * referenceScale;
+    const shopRight =
+      this.scale.width -
+      (referenceArt.width - referenceArt.visible.x - referenceArt.visible.width) * referenceScale;
+    const hotbarY = shopTop - shopArt.visible.y * shopScaleY;
+
     this.hotbar = this.add
-      .image(
-        this.hud.statsBackground.x * scaleFactor,
-        this.hud.statsBackground.displayHeight,
-        hotbarTexture,
-      )
+      .image(shopLeft - shopArt.visible.x * shopScaleX, hotbarY, hotbarTexture)
       .setOrigin(0, 0)
       .setDepth(HUD_DEPTH + 1000)
       .setScrollFactor(0)
-      .setScale(0.25 * scaleFactor);
+      .setScale(shopScaleX, shopScaleY);
 
     // A / B / Y icons over the slot numbers while a gamepad is in use (updateShopPrompts)
     this.shopPromptsP1 = addShopPrompts(this, this.hotbar);
@@ -305,11 +326,15 @@ export default class GameScene extends Phaser.Scene {
 
     if (this.isMultiplayer) {
       this.hotbar2 = this.add
-        .image(this.scale.width - this.hotbar.displayWidth, this.hotbar.y, hotbarTexture)
+        .image(
+          shopRight - (shopArt.visible.x + shopArt.visible.width) * shopScaleX,
+          hotbarY,
+          hotbarTexture,
+        )
         .setOrigin(0, 0)
         .setDepth(HUD_DEPTH + 1000)
         .setScrollFactor(0)
-        .setScale(0.25 * scaleFactor);
+        .setScale(shopScaleX, shopScaleY);
       this.shopPromptsP2 = addShopPrompts(this, this.hotbar2);
 
       // Coin Number Player 2
