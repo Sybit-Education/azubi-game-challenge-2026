@@ -17,6 +17,7 @@ const OBJECT_SPEED = 360; // px/s at 1200 px height
 const LANE_CHANGE_MS = 300;
 const WALL_LOCK_MS = 400;
 const SLIDE_LOCK_MS = 1500;
+const DUCK_SOUND_DURATION = 0.8;
 const SHOP = [
   { slot: 1, name: 'Schild', cost: 35 },
   { slot: 2, name: 'Schrumpfen', cost: 25 },
@@ -459,8 +460,14 @@ export default class TutorialScene extends Phaser.Scene {
         break;
       }
       case 'critter':
-        if (!this.christmas) safePlay(this, 'duck-quack-1', { volume: 0.5 });
-        else safePlay(this, 'gnomescream', { volume: 0.4 });
+        if (!this.christmas) {
+          this.sound.play('duck-quack-1', {
+            name: 'short-quack',
+            start: 0,
+            duration: DUCK_SOUND_DURATION,
+            config: { volume: 0.5, loop: false },
+          });
+        } else safePlay(this, 'gnomescream', { volume: 0.4, loop: false });
         this.tweens.add({
           targets: sprite,
           x: sprite.x + (sprite.x < this.scale.width / 2 ? -1 : 1) * this.laneWidth * 3,
