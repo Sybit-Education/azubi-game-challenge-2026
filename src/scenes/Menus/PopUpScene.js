@@ -75,7 +75,7 @@ const OPTION_SETTINGS = {
   },
 };
 
-const MUSIC_VOLUME_STEP = 10;
+const MUSIC_VOLUME_STEP = 5;
 
 const DIM_ALPHA = 0.48;
 const ROW_GAP_BASE = 120;
@@ -126,13 +126,13 @@ export default class PopUpScene extends Phaser.Scene {
     this._initAccessibilityState();
 
     this._closing = false;
+    this._createButtonPrompts(); // before the layout, so _panelObjects can include them
     this._buildLayout(width, height);
     this._setupGameModeDropdown();
     this._setupAccessibilitySwitch();
     this._setupCloseHandlers();
     this._setupHtmlEventHandlers();
     this._setupGamepadNavigation();
-    this._createButtonPrompts();
     this._animateIn(width);
 
     this._html.dialog.showModal();
@@ -147,7 +147,7 @@ export default class PopUpScene extends Phaser.Scene {
     this.selectedIndex = Phaser.Math.Wrap(this.selectedIndex, 0, items.length);
 
     items.forEach((item, index) => {
-      const selected = index === this.selectedIndex;
+      const selected = this.hasControllerSelection && index === this.selectedIndex;
       if (item.applySelection) {
         item.applySelection(selected);
       } else {
@@ -168,6 +168,11 @@ export default class PopUpScene extends Phaser.Scene {
     this.InputManager.update();
     this._updateButtonPrompts();
     const controls = this.InputManager.getControlsP1;
+    const controllerInput =
+      controls.padUp || controls.padDown || controls.button3 || controls.button4;
+    if (this.InputManager.usingGamepad && controllerInput) {
+      this.hasControllerSelection = true;
+    }
     const items = this.navigationItems;
     const upPressed = controls.up && this._hasReadVerticalInput && !this._previousUp;
     const downPressed = controls.down && this._hasReadVerticalInput && !this._previousDown;
@@ -227,7 +232,7 @@ export default class PopUpScene extends Phaser.Scene {
     this._closePrompt.setVisible(show);
 
     const selected = this.navigationItems?.[this.selectedIndex]?.button;
-    const showSelect = show && Boolean(selected);
+    const showSelect = show && this.hasControllerSelection && Boolean(selected);
     if (showSelect) placeLeftOf(this._selectPrompt, selected);
     this._selectPrompt.setVisible(showSelect);
   }
@@ -446,6 +451,7 @@ export default class PopUpScene extends Phaser.Scene {
     this._panelObjects = [
       background,
       this._closeButton,
+      this._selectPrompt,
       settingsLabel,
       accessibilityLabel,
       gamemodeLabel,
@@ -985,6 +991,12 @@ export default class PopUpScene extends Phaser.Scene {
       playMenuClick(this);
       this._setAccessibilityEnabled(accessibilityToggle.checked);
     };
+    this._handleAccessibilityKeydown = (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (!event.repeat) accessibilityToggle.click();
+      }
+    };
     this._handleGameModeClick = () => this._toggleDropdown();
     this._handleAlternateModeClick = () => this._chooseAlternateMode();
     this._handleCloseClick = () => this._close();
@@ -1013,6 +1025,7 @@ export default class PopUpScene extends Phaser.Scene {
     );
 
     accessibilityToggle.addEventListener('change', this._handleAccessibilityChange);
+    accessibilityToggle.addEventListener('keydown', this._handleAccessibilityKeydown);
     gameModeMenu.addEventListener('click', this._handleGameModeClick);
     christmasModeChoice.addEventListener('click', this._handleAlternateModeClick);
     closeSettingsBtn.addEventListener('click', this._handleCloseClick);
@@ -1115,6 +1128,7 @@ export default class PopUpScene extends Phaser.Scene {
     } = this._html;
     NATIVE_INPUT_EVENTS.forEach((name) => dialog.removeEventListener(name, this._stopPhaserInput));
     accessibilityToggle.removeEventListener('change', this._handleAccessibilityChange);
+    accessibilityToggle.removeEventListener('keydown', this._handleAccessibilityKeydown);
     this._optionClickHandlers.forEach(([element, handler]) =>
       element.removeEventListener('click', handler),
     );
@@ -1174,11 +1188,11 @@ export default class PopUpScene extends Phaser.Scene {
   /** Initialises `selectedIndex` and builds the first `navigationItems` array. */
   _setupGamepadNavigation() {
     this.selectedIndex = 0;
+    this.hasControllerSelection = true;
     this._previousUp = false;
     this._previousDown = false;
     this._hasReadVerticalInput = false;
     this._rebuildNavigationItems();
-    this.updateGamepadSelection();
   }
 
   /**

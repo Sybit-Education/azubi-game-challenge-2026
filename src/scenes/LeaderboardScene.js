@@ -398,6 +398,7 @@ export default class LeaderboardScene extends Phaser.Scene {
       { button: this.searchBackground, dropdown: null },
     ];
     this.navIndex = 0;
+    this.hasControllerSelection = false;
     this.dropdownIndex = -1; // highlighted dropdown row, -1 while no dropdown is open
     this.previousNavigation = { left: false, right: false, up: false, down: false };
     this.selectionOutline = createSelectionOutline(this);
@@ -410,6 +411,16 @@ export default class LeaderboardScene extends Phaser.Scene {
 
     const controls = this.InputManager.getControlsP1;
     if (!this.navButtons) return; // create() is still loading
+    const controllerInput =
+      controls.padLeft ||
+      controls.padRight ||
+      controls.padUp ||
+      controls.padDown ||
+      controls.button3 ||
+      controls.button4;
+    if (this.InputManager.usingGamepad && controllerInput) {
+      this.hasControllerSelection = true;
+    }
 
     const { dropdown } = this.navButtons[this.navIndex];
     // Closed by the mouse: drop the controller highlight so it isn't stuck on reopening
@@ -425,7 +436,7 @@ export default class LeaderboardScene extends Phaser.Scene {
 
     this.handleControllerNavigation(controls);
     // Parallax follows the controller's selection like it follows the mouse
-    if (this.InputManager.usingGamepad) {
+    if (this.InputManager.usingGamepad && this.hasControllerSelection) {
       const current = this.navButtons[this.navIndex];
       const row = current.dropdown?.isOpen && current.dropdown.items[this.dropdownIndex]?.row;
       this.parallax?.focusOn(row || current.button);
@@ -434,7 +445,7 @@ export default class LeaderboardScene extends Phaser.Scene {
       this,
       this.selectionOutline,
       this.navButtons[this.navIndex].button,
-      this.InputManager.usingGamepad,
+      this.InputManager.usingGamepad && this.hasControllerSelection,
     );
   }
 
