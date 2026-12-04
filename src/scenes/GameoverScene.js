@@ -64,10 +64,6 @@ export default class GameoverScene extends Phaser.Scene {
     );
     this.load.image('gameover-score-text', 'assets/images/gameover-scene-assets/score.png');
     this.load.image('gameover-distance-text', 'assets/images/gameover-scene-assets/distance.png');
-    this.load.image(
-      'gameover-hintergrund',
-      'assets/images/gameover-scene-assets/game-over-hintergrund.png',
-    );
   }
 
   async saveResult() {

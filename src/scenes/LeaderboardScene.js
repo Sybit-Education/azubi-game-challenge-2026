@@ -34,10 +34,10 @@ export default class LeaderboardScene extends Phaser.Scene {
     preloadButtonPrompts(this);
     this.load.image(
       'homepage-hintergrund',
-      'assets/images/homepage/default-homepage/background.png',
+      'assets/images/homepage/default-homepage/background.webp',
     );
     this.load.image('return-button', 'assets/images/homepage/return-button.png');
-    this.load.image('blind-icon', 'assets/images/leaderboard-scene-assets/blind.png');
+    this.load.image('blind-icon', 'assets/images/leaderboard-scene-assets/blind.webp');
   }
 
   // Builds the leaderboard scene, then applies its initial layout and controls.

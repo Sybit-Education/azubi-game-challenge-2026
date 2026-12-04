@@ -24,7 +24,7 @@ export default class CreditsScene extends Phaser.Scene {
     preloadButtonPrompts(this);
     this.load.image(
       'homepage-hintergrund',
-      'assets/images/homepage/default-homepage/background.png',
+      'assets/images/homepage/default-homepage/background.webp',
     );
     this.load.image('return-button', 'assets/images/homepage/return-button.png');
   }

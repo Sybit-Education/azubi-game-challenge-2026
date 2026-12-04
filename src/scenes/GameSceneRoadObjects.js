@@ -90,12 +90,12 @@ export function createRoadObject(scene, type) {
       );
     } else if (type === 'item') {
       roadObject = new Item(scene, roadObjectX, spawnY, lane);
-      roadObject.setScale(0.1);
+      roadObject.setScale(0.4);
       addPlayerCollider(scene, roadObject, 'overlap', scene.collectItem);
     } else if (type === 'extraLife') {
       roadObject = new ExtraLife(scene, roadObjectX, spawnY, lane);
       roadObject.setTexture('extraLife');
-      roadObject.setScale(0.08);
+      roadObject.setScale(0.32);
       addPlayerCollider(scene, roadObject, 'overlap', scene.collectExtraLife);
     } else if (type === 'enemy-car') {
       roadObject = new EnemyCar(scene, roadObjectX, spawnY, lane);

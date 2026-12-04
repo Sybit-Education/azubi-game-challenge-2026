@@ -55,23 +55,23 @@ const IMAGES = {
   'hotbar-coin': 'race-track-assets/hotbar-coin.png',
   'enemy-car1': 'entities/obstacles/enemy-car-1.png',
   coin: 'entities/coin.png',
-  coinMultiplier: 'entities/coin-multiplier.png',
-  item: 'entities/mystery-box.png',
-  extraLife: 'entities/extra-life.png',
+  coinMultiplier: 'entities/coin-multiplier.webp',
+  item: 'entities/mystery-box.webp',
+  extraLife: 'entities/extra-life.webp',
   'oil-obstacle': 'entities/obstacles/oil-obstacle.png',
   'ice-obstacle': 'entities/obstacles/ice-obstacle.png',
   'random-object2': 'entities/obstacles/random-object-2.png',
   'random-object6': 'entities/obstacles/random-object-6.png',
-  shield: 'hud-icons/shield.png',
+  shield: 'hud-icons/shield.webp',
   shrink: 'hud-icons/shrink.png',
-  grow: 'hud-icons/grow.png',
+  grow: 'hud-icons/grow.webp',
   magnet: 'hud-icons/magnet.png',
   'stats-background': 'hud-icons/stats-background.png',
   speedometer: 'hud-icons/speedometer.png',
   'speedometer-pointer': 'hud-icons/speedometer-pointer.png',
 };
 
-const POWERUP_SCALES = { shield: 0.04, shrink: 0.1, grow: 0.04, magnet: 0.2, coinMultiplier: 0.03 };
+const POWERUP_SCALES = { shield: 0.16, shrink: 0.1, grow: 0.16, magnet: 0.2, coinMultiplier: 0.12 };
 
 export default class TutorialScene extends Phaser.Scene {
   constructor() {
@@ -252,9 +252,9 @@ export default class TutorialScene extends Phaser.Scene {
     const textures = {
       coin: ['coin', 2 * this.heightFactor],
       enemy: ['enemy-car1', 0.66 * this.heightFactor],
-      item: ['item', 0.1],
-      extraLife: ['extraLife', 0.08],
-      coinMultiplier: ['coinMultiplier', 0.075],
+      item: ['item', 0.4],
+      extraLife: ['extraLife', 0.32],
+      coinMultiplier: ['coinMultiplier', 0.3],
       oil: ['oil-obstacle', 0.27],
       ice: ['ice-obstacle', 0.4],
       critter: this.christmas

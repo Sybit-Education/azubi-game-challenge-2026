@@ -46,7 +46,7 @@ export default class PopUpScene extends Phaser.Scene {
   preload() {
     preloadMenuSounds(this);
     preloadButtonPrompts(this);
-    this.load.image('settingsBackground', 'assets/images/homepage/settings-menu/background.png');
+    this.load.image('settingsBackground', 'assets/images/homepage/settings-menu/background.webp');
     this.load.image('xButton', 'assets/images/homepage/settings-menu/x.png');
     this.load.image('switchCircle', 'assets/images/homepage/settings-menu/switch-circle.png');
     this.load.image('closeLabel', 'assets/images/homepage/settings-menu/close-label.png');
