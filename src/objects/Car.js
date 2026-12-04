@@ -223,6 +223,8 @@ export default class Car extends Phaser.Physics.Arcade.Image {
   // crash into the wall on the outer lanes, then go back to the same lane
   // uses the same tween values as a lane switch
   bumpWall(side) {
+    this.wallRecoveryTimer?.remove();
+    this.wallRecoveryTimer = null;
     const wallX = side === 'left' ? this.leftLimit : this.rightLimit;
     const dir = side === 'left' ? -1 : 1;
     const laneX = this.lanes[this.currentLane];
@@ -248,7 +250,8 @@ export default class Car extends Phaser.Physics.Arcade.Image {
         // car touches the wall here, sparks run until it leaves
         this.touchingWall = side;
 
-        this.scene.time.delayedCall(stuckTime, () => {
+        this.wallRecoveryTimer = this.scene.time.delayedCall(stuckTime, () => {
+          this.wallRecoveryTimer = null;
           this.touchingWall = null;
 
           // drive back to the lane
