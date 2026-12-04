@@ -9,13 +9,23 @@ import Oil from '../objects/Oil.js';
 import Item from '../objects/Item.js';
 import RandomObstacle from '../objects/RandomObstacle.js';
 import { hitRandomObstacle } from './GameSceneCollisions.js';
-import { ICE_WARNING_SECONDS, MAX_PICKUP_WARNING_SECONDS } from '../accessibility/warningTiming.js';
+import {
+  HAZARD_WARNING_SECONDS,
+  ICE_WARNING_SECONDS,
+  MAX_PICKUP_WARNING_SECONDS,
+} from '../accessibility/warningTiming.js';
+
+const WARNING_SECONDS_BY_TYPE = {
+  ice: ICE_WARNING_SECONDS,
+  item: MAX_PICKUP_WARNING_SECONDS,
+  'enemy-car': HAZARD_WARNING_SECONDS,
+  'random-obstacle': HAZARD_WARNING_SECONDS,
+};
 
 function getSpawnY(scene, type) {
   if (!scene.registry.get('accessibility enabled')) return -200;
 
-  const warningSeconds =
-    type === 'ice' ? ICE_WARNING_SECONDS : type === 'item' ? MAX_PICKUP_WARNING_SECONDS : 0;
+  const warningSeconds = WARNING_SECONDS_BY_TYPE[type] ?? 0;
   if (warningSeconds === 0) return -200;
 
   // Extra lead time belongs to player 1; player 2 continues with normal spawns.
@@ -24,7 +34,9 @@ function getSpawnY(scene, type) {
 
   // Start farther ahead so the warning has time to finish before the object arrives.
   // Include the acceleration expected during the warning window, plus a size buffer.
-  const speed = Math.min(1600, 700 + (scene.elapsedTime + warningSeconds * 1000) * 0.005);
+  // Enemy cars drive with the traffic, so they close in slower (see EnemyCar.move).
+  const baseSpeed = type === 'enemy-car' ? 400 : 700;
+  const speed = Math.min(1600, baseSpeed + (scene.elapsedTime + warningSeconds * 1000) * 0.005);
   const pixelsPerSecond = speed * (scene.scale.height / 1200);
   return Math.min(-200, car.body.top - pixelsPerSecond * warningSeconds - 200);
 }

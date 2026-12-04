@@ -7,6 +7,8 @@ export default class GameSpeech {
     this.Utterance = Utterance;
     this.current = null;
     this.pending = [];
+    // While held (a recorded clip is playing), messages wait in the queue.
+    this.held = false;
     this.voice = this.selectVoice();
     this.handleVoicesChanged = () => {
       this.voice = this.selectVoice();
@@ -30,7 +32,7 @@ export default class GameSpeech {
   speak(text, { key, interrupt = false, isValid = null }) {
     if (!this.available || (isValid && !isValid())) return;
 
-    if (this.current && !interrupt) {
+    if (this.held || (this.current && !interrupt)) {
       // Keep only the latest message of each kind, such as coins or items.
       this.savePending(key, text, isValid);
       return;
@@ -84,6 +86,7 @@ export default class GameSpeech {
   }
 
   playNext() {
+    if (this.held) return;
     while (this.pending.length > 0) {
       const message = this.pending.shift();
       // A box may have been collected while a lane announcement was speaking.
@@ -91,6 +94,20 @@ export default class GameSpeech {
       this.start(message.key, message.text, message.isValid);
       return;
     }
+  }
+
+  // Makes room for a recorded clip: the current message is stopped and spoken again later.
+  hold() {
+    this.held = true;
+    if (!this.current) return;
+    this.savePending(this.current.key, this.current.text, this.current.isValid);
+    this.cancelCurrent();
+  }
+
+  resume() {
+    if (!this.held) return;
+    this.held = false;
+    if (!this.current) this.playNext();
   }
 
   cancelCurrent() {
@@ -108,6 +125,7 @@ export default class GameSpeech {
 
   silence() {
     this.pending = [];
+    this.held = false;
     this.cancelCurrent();
   }
 
