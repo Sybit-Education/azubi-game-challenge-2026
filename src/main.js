@@ -10,6 +10,7 @@ import ChristmasScene from './scenes/Menus/ChristmasScene.js';
 import BootScene from './scenes/Menus/BootScene.js';
 import LeaderboardScene from './scenes/LeaderboardScene.js';
 import NameInputScene from './scenes/Menus/NameInputScene.js';
+import TutorialScene from './tutorial/TutorialScene.js';
 import { getScaleConfig } from './kioskScale.js';
 
 const scale = getScaleConfig(Phaser.Scale, window.location.search);
@@ -48,6 +49,7 @@ const config = {
     CreditsScene,
     ChristmasScene,
     LeaderboardScene,
+    TutorialScene,
   ],
 };
 

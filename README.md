@@ -184,6 +184,28 @@ npm run dev
 
 Der Entwicklungsserver läuft standardmäßig auf `http://localhost:3000/azubi-game-challenge-2026/`. Ist der Port belegt, zeigt Vite im Terminal den tatsächlich verwendeten Port an.
 
+### Tutorial (How To Play)
+
+Das Tutorial öffnet ihr über **HOW TO PLAY** unten links im Hauptmenü (auch im
+Weihnachtsmodus), per Maus, Tastatur oder Controller. Zwölf Schritte erklären das Menü
+(PLAY, 2 PLAYER, SETTINGS) und danach auf einer Übungsstrecke Lenken und Wand, Münzen,
+Hindernisse, Mystery-Boxen, den Shop, Extras und Gefahren (Extraleben, Münz-Multiplikator,
+Öl/Eis, Enten/Gartenzwerge), die Anzeige (Distanz, Score, Tacho) und den Zwei-Spieler-Modus.
+
+Geübt wird mit **W/A/S/D**, den Pfeiltasten, **1/2/3** für den Shop, dem Controller
+(Stick/Steuerkreuz, A/B/Y; die Joy-Con-Einstellung „Pedale“ wird berücksichtigt) oder mit
+den Buttons im Dialog. Im Zwei-Spieler-Schritt steuern Pfeiltasten bzw. der zweite Controller
+das zweite Auto. Übungen lassen sich überspringen. **Zurück** (Controller: Y) wiederholt einen
+Schritt, **Weiter** (Controller: X) geht weiter, **Escape** schließt die Anleitung, und
+**Rennen starten** beginnt ein neues Einzelspieler-Rennen.
+
+Die Texte und Schritte stehen in `src/tutorial/steps.js`, der Dialog in
+`src/tutorial/Tutorial.js` und `src/tutorial/tutorial.css`, die Übungsstrecke in
+`src/tutorial/TutorialScene.js`. Das native HTML-Dialogfenster hält den Tastaturfokus im
+Tutorial, beschreibt markierte Spielobjekte auch als Text und meldet Übungsergebnisse über
+eine Live-Region. Die Übungsstrecke nutzt echte Grafiken, HUD und Shop-Leiste, hat aber kein
+Game Over und verändert keinen echten Spielstand.
+
 ### Entwicklungsumgebung einrichten
 
 Es gibt zwei Möglichkeiten. GitHub Codespaces läuft vollständig im Browser und braucht keine Installation. Für die lokale Entwicklung unter Windows werden einige Programme einmalig installiert.

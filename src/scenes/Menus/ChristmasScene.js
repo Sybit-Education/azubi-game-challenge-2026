@@ -15,6 +15,7 @@ import { preloadMenuSounds, playMenuClick, bindMenuFocusSounds } from '../../../
 import { preloadSceneMusic, playSceneMusic, continueSceneMusic } from '../../../audio/sounds.js';
 
 import { positionAccessibleControls } from '../../accessibility/positionControls.js';
+import { tutorial } from '../../tutorial/Tutorial.js';
 import { preserveNativeKeyboard } from '../../accessibility/nativeKeyboard.js';
 
 export default class ChristmasScene extends Phaser.Scene {
@@ -95,6 +96,7 @@ export default class ChristmasScene extends Phaser.Scene {
     const settingsBtn = document.getElementById('settings-btn');
     const creditBtn = document.getElementById('credit-btn');
     const leaderboardBtn = document.getElementById('leaderboard-btn');
+    const tutorialBtn = document.getElementById('tutorial-btn');
 
     const startGame = () => {
       playMenuClick(this);
@@ -123,8 +125,8 @@ export default class ChristmasScene extends Phaser.Scene {
       this.scene.start('LeaderboardScene');
     };
     leaderboardBtn.addEventListener('click', openLeaderboard);
-    [playBtn, multiplayerBtn, settingsBtn, creditBtn, leaderboardBtn].forEach((button) =>
-      preserveNativeKeyboard(this, button),
+    [playBtn, multiplayerBtn, settingsBtn, creditBtn, leaderboardBtn, tutorialBtn].forEach(
+      (button) => preserveNativeKeyboard(this, button),
     );
 
     const openCredits = () => {
@@ -435,12 +437,25 @@ export default class ChristmasScene extends Phaser.Scene {
     twoPlayerButton.on('pointerdown', () => {
       startMultiplayer();
     });
+    const openTutorial = () => {
+      playMenuClick(this);
+      tutorial.open(this, {
+        targets: { play: play_button, settings: settings_button, tutorial: howToPlayButton },
+        startGame,
+        returnFocus: tutorialBtn,
+        christmas: true,
+      });
+    };
+    tutorialBtn.addEventListener('click', openTutorial);
+    howToPlayButton.on('pointerdown', openTutorial);
+
     positionAccessibleControls(this, [
       [playBtn, play_button],
       [multiplayerBtn, twoPlayerButton],
       [settingsBtn, settings_button],
       [creditBtn, creditsButton],
       [leaderboardBtn, leaderboardButton],
+      [tutorialBtn, howToPlayButton],
     ]);
 
     play_button.on('pointerdown', startGame);
@@ -457,6 +472,7 @@ export default class ChristmasScene extends Phaser.Scene {
       settingsBtn.removeEventListener('click', openSettings);
       creditBtn.removeEventListener('click', openCredits);
       leaderboardBtn.removeEventListener('click', openLeaderboard);
+      tutorialBtn.removeEventListener('click', openTutorial);
       menu.hidden = true;
     });
     bindMenuFocusSounds(this, [
@@ -465,6 +481,7 @@ export default class ChristmasScene extends Phaser.Scene {
       'settings-btn',
       'credit-btn',
       'leaderboard-btn',
+      'tutorial-btn',
     ]);
 
     this.menuButtons = [
@@ -477,7 +494,7 @@ export default class ChristmasScene extends Phaser.Scene {
           this.scene.bringToTop('PopUpScene');
         },
       },
-      { button: howToPlayButton, scale: howToPlayScale },
+      { button: howToPlayButton, scale: howToPlayScale, action: openTutorial },
       {
         button: leaderboardButton,
         scale: 0.24,
