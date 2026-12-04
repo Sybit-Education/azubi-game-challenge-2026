@@ -311,11 +311,14 @@ export default class GameoverScene extends Phaser.Scene {
 
     //in multiplayer: top line is player 1, below is player 2
     if (this.isMultiplayer) {
+      const player1Name = localStorage.getItem('Playername') || 'Unknown';
+      const player2Name = localStorage.getItem('Playername2') || 'Unknown';
+
       this.p1Label = this.add
-        .text(this.width / 4, this.height / 2.2, 'P1', statsStyle)
+        .text(this.width / 4, this.height / 2.2, player1Name, statsStyle)
         .setOrigin(0.5);
       this.p2Label = this.add
-        .text(this.width / 4, this.height / 2.2 + 40, 'P2', statsStyle)
+        .text(this.width / 4, this.height / 2.2 + 40, player2Name, statsStyle)
         .setOrigin(0.5);
 
       // Points text
