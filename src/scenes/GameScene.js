@@ -512,7 +512,7 @@ export default class GameScene extends Phaser.Scene {
         scale: { min: 0.2, max: 0.4 },
         alpha: 0.4,
         gravityY: 10,
-        frequency: 20,
+        frequency: 60,
       })
       .setDepth(9999);
   }
