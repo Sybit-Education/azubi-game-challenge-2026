@@ -47,7 +47,7 @@ export function ScaleMenu(scene, gameSize) {
   //Scale Sizes
   scene.creditsButton.setScale(scene.buttonScale);
   scene.title.setScale(0.4 * scaleFactor);
-  scene.car.setScale(0.3 * scaleFactor);
+  scene.car.setScale(0.6 * scaleFactor);
   scene.accessibilityButton.setScale(scene.buttonScale);
 
   //Scale Gap between Playbtn and Settingsbtn

@@ -52,8 +52,11 @@ export default class RandomObstacle extends Obstacle {
       this.setScale(2.2 * scaleFactor);
     } else if (this.isSleigh) {
       this.setScale(0.4 * scaleFactor);
-    } else {
+    } else if (this.isDuck) {
       this.setScale(scene.scale.height / 10000);
+    } else {
+      // random-object1/3 textures are stored at quarter resolution
+      this.setScale(scene.scale.height / 2500);
     }
     this.duckSoundPlayed = false;
     this.gnomeSoundPlayed = false;

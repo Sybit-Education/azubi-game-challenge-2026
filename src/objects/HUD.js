@@ -421,7 +421,7 @@ export default class HUD {
 
     const icon = this.scene.add
       .image(0, 0, 'extraLife')
-      .setScale(0.02 * this.scaleFactor)
+      .setScale(0.08 * this.scaleFactor)
       .setDepth(HUD_DEPTH + 10);
 
     const powerup = {

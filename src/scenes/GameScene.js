@@ -73,20 +73,20 @@ export default class GameScene extends Phaser.Scene {
     this.load.image('enemy-car3', 'assets/images/entities/obstacles/enemy-car-3.png');
 
     this.load.image('coin', 'assets/images/entities/coin.png');
-    this.load.image('coinMultiplier', 'assets/images/entities/coin-multiplier.png');
-    this.load.image('item', 'assets/images/entities/mystery-box.png');
+    this.load.image('coinMultiplier', 'assets/images/entities/coin-multiplier.webp');
+    this.load.image('item', 'assets/images/entities/mystery-box.webp');
     this.load.image('ice-obstacle', 'assets/images/entities/obstacles/ice-obstacle.png');
     this.load.image('oil-obstacle', 'assets/images/entities/obstacles/oil-obstacle.png');
-    this.load.image('extraLife', 'assets/images/entities/extra-life.png');
-    this.load.image('random-object1', 'assets/images/entities/obstacles/random-object-1.png');
+    this.load.image('extraLife', 'assets/images/entities/extra-life.webp');
+    this.load.image('random-object1', 'assets/images/entities/obstacles/random-object-1.webp');
     this.load.image('random-object2', 'assets/images/entities/obstacles/random-object-2.png');
-    this.load.image('random-object3', 'assets/images/entities/obstacles/random-object-3.png');
+    this.load.image('random-object3', 'assets/images/entities/obstacles/random-object-3.webp');
     this.load.image('random-object4', 'assets/images/entities/obstacles/random-object-4.png');
     this.load.image('random-object5', 'assets/images/entities/obstacles/random-object-5.png');
     this.load.image('random-object6', 'assets/images/entities/obstacles/random-object-6.png');
     this.load.image('random-object7', 'assets/images/entities/obstacles/random-object-7.png');
 
-    this.load.image('boundary-particle', 'assets/images/particles/friction-particle2.png');
+    this.load.image('boundary-particle', 'assets/images/particles/friction-particle2.webp');
     this.load.atlas(
       'snowflakeAtlas',
       'assets/images/particles/snowflake-atlas.png',
@@ -166,9 +166,9 @@ export default class GameScene extends Phaser.Scene {
     );
 
     preloadButtonPrompts(this);
-    this.load.image('shield', 'assets/images/hud-icons/shield.png');
+    this.load.image('shield', 'assets/images/hud-icons/shield.webp');
     this.load.image('shrink', 'assets/images/hud-icons/shrink.png');
-    this.load.image('grow', 'assets/images/hud-icons/grow.png');
+    this.load.image('grow', 'assets/images/hud-icons/grow.webp');
     this.load.image('stats-border', 'assets/images/hud-icons/stats-border.png');
     this.load.image('itemshop-ui-border', 'assets/images/hud-icons/itemshop-ui-border.png');
     this.load.image('itemshop-ui-border1', 'assets/images/hud-icons/itemshop-ui-border1.png');

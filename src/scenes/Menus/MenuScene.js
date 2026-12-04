@@ -37,19 +37,19 @@ export default class MenuScene extends Phaser.Scene {
     this.load.image('homepage-2player', 'assets/images/homepage/2-multiplayer.png');
     this.load.image(
       'homepage-hintergrund',
-      'assets/images/homepage/default-homepage/background.png',
+      'assets/images/homepage/default-homepage/background.webp',
     );
     this.load.image(
       'WeCreateCXChampions',
       'assets/images/homepage/default-homepage/we-create-cx-champions.png',
     );
-    this.load.image('homepage-title', 'assets/images/homepage/default-homepage/sybit-kart.png');
+    this.load.image('homepage-title', 'assets/images/homepage/default-homepage/sybit-kart.webp');
     this.load.image('homepage-play-btn', 'assets/images/homepage/default-homepage/play-button.png');
     this.load.image(
       'homepage-settings',
       'assets/images/homepage/default-homepage/settings-button.png',
     );
-    this.load.image('homepage-car', 'assets/images/homepage/default-homepage/car.png');
+    this.load.image('homepage-car', 'assets/images/homepage/default-homepage/car.webp');
     this.load.image(
       'homepage-credits',
       'assets/images/homepage/default-homepage/credits-button.png',
@@ -204,7 +204,7 @@ export default class MenuScene extends Phaser.Scene {
     const homepageCar = this.add
       .image(this.scale.width, this.scale.height / 1.45, 'homepage-car')
       .setOrigin(0.5)
-      .setScale(0.3 * this.scaleFactor);
+      .setScale(0.6 * this.scaleFactor);
 
     // Leaderboard button
     const leaderboardButton = this.add

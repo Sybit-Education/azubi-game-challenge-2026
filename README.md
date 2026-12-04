@@ -234,7 +234,7 @@ npm install
 npm run dev
 ```
 
-> 💡 Bilder und Audiodateien (`.png`, `.jpg`, `.mp3`) liegen in [Git LFS](https://git-lfs.com/). Git for Windows bringt Git LFS bereits mit. Sollten im Spiel Bilder fehlen, führt einmal `git lfs install` und danach `git lfs pull` aus.
+> 💡 Bilder und Audiodateien (`.png`, `.jpg`, `.webp`, `.mp3`) liegen in [Git LFS](https://git-lfs.com/). Git for Windows bringt Git LFS bereits mit. Sollten im Spiel Bilder fehlen, führt einmal `git lfs install` und danach `git lfs pull` aus.
 
 ### Production Build
 
@@ -298,12 +298,12 @@ Wichtige Dateien:
 - `src/objects/ItemManager.js`: Effekte der Items und der Shop
 - `src/objects/InputManager.js`: Einheitliche Eingabe für Tastatur und Gamepads
 
-Der Menü-Hintergrund unter `public/assets/images/homepage/default-homepage/background.png`
-ist eine auf 4K skalierte Version der Bildvorlage `assets/originals/homepage-background.png`.
+Der Menü-Hintergrund unter `public/assets/images/homepage/default-homepage/background.webp`
+ist eine auf 4K skalierte WebP-Version der Bildvorlage `assets/originals/homepage-background.png`.
 Nach Änderungen an der Vorlage lässt sich die Laufzeitversion mit FFmpeg neu erzeugen:
 
 ```bash
-ffmpeg -y -i assets/originals/homepage-background.png -vf scale=3840:2160:flags=lanczos -frames:v 1 -c:v png -compression_level 2 public/assets/images/homepage/default-homepage/background.png
+ffmpeg -y -i assets/originals/homepage-background.png -vf scale=3840:2160:flags=lanczos -frames:v 1 -c:v libwebp -quality 90 public/assets/images/homepage/default-homepage/background.webp
 ```
 
 <a id="team"></a>

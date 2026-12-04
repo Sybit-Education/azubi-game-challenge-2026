@@ -160,7 +160,7 @@ export default class ItemManager {
 
     this.removeOldPowerupTimer(texture, player);
 
-    this.scene.hud.showPowerupTimer(texture, 10000, 0.03, player);
+    this.scene.hud.showPowerupTimer(texture, 10000, 0.12, player);
 
     if (car.shrinkTimer) {
       car.shrinkTimer.remove();
@@ -235,7 +235,7 @@ export default class ItemManager {
     }
 
     this.removeOldPowerupTimer(texture, player);
-    this.scene.hud.showPowerupTimer(texture, 8000, 0.03, player);
+    this.scene.hud.showPowerupTimer(texture, 8000, 0.12, player);
 
     if (car.shieldTimer) {
       car.shieldTimer.remove();
@@ -571,7 +571,7 @@ export default class ItemManager {
 
     console.log('Multiplier enabled');
 
-    this.scene.hud.showPowerupTimer(texture, 10000, 0.02, player);
+    this.scene.hud.showPowerupTimer(texture, 10000, 0.08, player);
 
     car.multiplierTimer?.remove();
 

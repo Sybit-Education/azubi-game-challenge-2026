@@ -37,7 +37,7 @@ export default class ChristmasScene extends Phaser.Scene {
     //this.load.image('playButton', 'assets/images/button-template.png');
     this.load.image(
       'christmas-homepage-hintergrund',
-      'assets/images/homepage/default-homepage/background.png',
+      'assets/images/homepage/default-homepage/background.webp',
     );
     this.load.image(
       'christmas-homepage-resonanz',
@@ -45,11 +45,11 @@ export default class ChristmasScene extends Phaser.Scene {
     );
     this.load.image(
       'christmas-homepage-title',
-      'assets/images/homepage/weihnachts-homepage/sybit-kart-weihnachtsthema.png',
+      'assets/images/homepage/weihnachts-homepage/sybit-kart-weihnachtsthema.webp',
     );
     this.load.image(
       'christmas-homepage-lights',
-      'assets/images/homepage/weihnachts-homepage/die-lichterkette.png',
+      'assets/images/homepage/weihnachts-homepage/die-lichterkette.webp',
     );
     this.load.image(
       'christmas-homepage-play-btn',
@@ -61,9 +61,9 @@ export default class ChristmasScene extends Phaser.Scene {
     );
     this.load.image(
       'christmas-homepage-trees',
-      'assets/images/homepage/weihnachts-homepage/bigger-trees.png',
+      'assets/images/homepage/weihnachts-homepage/bigger-trees.webp',
     );
-    this.load.image('christmas-homepage-car', 'assets/images/homepage/default-homepage/car.png');
+    this.load.image('christmas-homepage-car', 'assets/images/homepage/default-homepage/car.webp');
 
     this.load.image('christmas-homepage-line', 'assets/images/homepage/default-homepage/line.png');
     this.load.image(
@@ -212,7 +212,7 @@ export default class ChristmasScene extends Phaser.Scene {
     const homepageCar = this.add
       .image(this.scale.width, this.scale.height / 1.45, 'christmas-homepage-car')
       .setOrigin(0.5)
-      .setScale(0.3 * this.scaleFactor);
+      .setScale(0.6 * this.scaleFactor);
 
     // Leaderboard button
     const leaderboardButton = this.add

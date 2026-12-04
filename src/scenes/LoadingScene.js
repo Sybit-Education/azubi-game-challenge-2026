@@ -25,10 +25,10 @@ export default class LoadingScene extends Phaser.Scene {
 
     this.load.image(
       'homepage-hintergrund',
-      'assets/images/homepage/default-homepage/background.png',
+      'assets/images/homepage/default-homepage/background.webp',
     );
 
-    this.load.image('homepage-title', 'assets/images/homepage/default-homepage/sybit-kart.png');
+    this.load.image('homepage-title', 'assets/images/homepage/default-homepage/sybit-kart.webp');
 
     this.load.image(
       'WeCreateCXChampions',
