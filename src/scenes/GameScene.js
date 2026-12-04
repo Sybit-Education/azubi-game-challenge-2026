@@ -4,7 +4,7 @@ import Car from '../objects/Car.js';
 import EnemyCar from '../objects/EnemyCar.js';
 import Track from '../objects/Track.js';
 import Border from '../objects/Wall.js';
-import HUD from '../objects/HUD.js';
+import HUD, { HUD_DEPTH } from '../objects/HUD.js';
 import { addShopPrompts, preloadButtonPrompts } from '../objects/buttonPrompts.js';
 import { preloadGameplaySounds, preloadSceneMusic, playSceneMusic } from '../../audio/sounds.js';
 import CarSensor, { nearestCar } from '../../audio/CarSensor.js';
@@ -271,7 +271,7 @@ export default class GameScene extends Phaser.Scene {
         'itemshop-ui-border',
       )
       .setOrigin(0, 0)
-      .setDepth(1000)
+      .setDepth(HUD_DEPTH + 1000)
       .setScrollFactor(0)
       .setScale(0.25 * scaleFactor);
 
@@ -292,14 +292,14 @@ export default class GameScene extends Phaser.Scene {
         },
       )
       .setOrigin(0.5)
-      .setDepth(1000)
+      .setDepth(HUD_DEPTH + 1000)
       .setScrollFactor(0);
 
     if (this.isMultiplayer) {
       this.hotbar2 = this.add
         .image(this.scale.width - this.hotbar.displayWidth, this.hotbar.y, 'itemshop-ui-border')
         .setOrigin(0, 0)
-        .setDepth(1000)
+        .setDepth(HUD_DEPTH + 1000)
         .setScrollFactor(0)
         .setScale(0.25 * scaleFactor);
       this.shopPromptsP2 = addShopPrompts(this, this.hotbar2);
@@ -319,7 +319,7 @@ export default class GameScene extends Phaser.Scene {
           },
         )
         .setOrigin(0.5)
-        .setDepth(1000)
+        .setDepth(HUD_DEPTH + 1000)
         .setScrollFactor(0);
     }
 

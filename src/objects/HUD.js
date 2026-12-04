@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 
+export const HUD_DEPTH = 100000;
+
 export default class HUD {
   constructor(scene, car, secondCar = null) {
     this.car = car;
@@ -21,7 +23,7 @@ export default class HUD {
         fontSize: `${25 * this.scaleFactor}px`,
       })
       .setOrigin(0, 0)
-      .setDepth(5);
+      .setDepth(HUD_DEPTH + 5);
 
     this.scoreText = scene.add
       .text(margin, margin + 40 * this.scaleFactor, '', {
@@ -29,7 +31,7 @@ export default class HUD {
         fontSize: `${25 * this.scaleFactor}px`,
       })
       .setOrigin(0, 0)
-      .setDepth(5);
+      .setDepth(HUD_DEPTH + 5);
 
     this.death = scene.add
       .text(margin, margin, '', {
@@ -37,7 +39,7 @@ export default class HUD {
         fontSize: `${150 * this.scaleFactor}px`,
       })
       .setOrigin(0, 0)
-      .setDepth(500)
+      .setDepth(HUD_DEPTH + 500)
       .setText('DEAD')
       .setColor('red')
       .setStroke('black', 10)
@@ -49,7 +51,7 @@ export default class HUD {
       .image(this.scene.scale.width - 0 * this.scaleFactor, 0 * this.scaleFactor, 'speedometer')
       .setScale(0.8 * this.scaleFactor)
       .setOrigin(0, 1)
-      .setDepth(10000)
+      .setDepth(HUD_DEPTH + 10000)
       .setFlipX(true);
 
     // Speedometer (bottom-left)
@@ -71,7 +73,7 @@ export default class HUD {
       .image(this.speedoMeter.x, this.speedoMeter.y + padding * 3, 'speedometer-pointer')
       .setScale(0.33 * this.scaleFactor)
       .setOrigin(0.5)
-      .setDepth(10001)
+      .setDepth(HUD_DEPTH + 10001)
       .setTint(0xffffff)
       .setTintMode(Phaser.TintModes.FILL);
     this.speedoMeterPointer.y -= this.speedoMeterPointer.displayHeight * 0.3;
@@ -82,7 +84,7 @@ export default class HUD {
         fontSize: `${30 * this.scaleFactor}px`,
       })
       .setOrigin(0.5, 1)
-      .setDepth(10001);
+      .setDepth(HUD_DEPTH + 10001);
 
     this.shownKmh = 60;
     // Player 2 (top-right)
@@ -93,7 +95,7 @@ export default class HUD {
           fontSize: `${25 * this.scaleFactor}px`,
         })
         .setOrigin(1, 0)
-        .setDepth(5);
+        .setDepth(HUD_DEPTH + 5);
 
       this.scoreText2 = scene.add
         .text(scene.scale.width - margin, margin + 40 * this.scaleFactor, '', {
@@ -101,11 +103,11 @@ export default class HUD {
           fontSize: `${30 * this.scaleFactor}px`,
         })
         .setOrigin(1, 0)
-        .setDepth(5);
+        .setDepth(HUD_DEPTH + 5);
 
       this.statsBackground2 = this.scene.add
         .image(this.scene.scale.width - 0 * this.scaleFactor, 0 * this.scaleFactor, 'stats-border')
-        .setDepth(4)
+        .setDepth(HUD_DEPTH + 4)
         .setScale(0.28 * this.scaleFactor)
         .setOrigin(0);
       this.statsBackground2.setFlipX(true);
@@ -117,7 +119,7 @@ export default class HUD {
           fontSize: `${150 * this.scaleFactor}px`,
         })
         .setOrigin(0, 0)
-        .setDepth(500)
+        .setDepth(HUD_DEPTH + 500)
         .setText('DEAD')
         .setColor('red')
         .setStroke('black', 10)
@@ -135,7 +137,7 @@ export default class HUD {
         )
         .setScale(this.speedoMeterBackground.scale)
         .setOrigin(0.5)
-        .setDepth(9999);
+        .setDepth(HUD_DEPTH + 9999);
 
       this.speedoMeter2 = scene.add
         .image(
@@ -145,7 +147,7 @@ export default class HUD {
         )
         .setScale(0.8 * this.scaleFactor)
         .setOrigin(0.5)
-        .setDepth(10000)
+        .setDepth(HUD_DEPTH + 10000)
         .setFlipX(true);
 
       this.speedoMeterPointer2 = scene.add
@@ -156,7 +158,7 @@ export default class HUD {
         )
         .setScale(this.speedoMeterPointer.scale)
         .setOrigin(0.5)
-        .setDepth(10001)
+        .setDepth(HUD_DEPTH + 10001)
         .setTint(0xffffff)
         .setTintMode(Phaser.TintModes.FILL);
       this.speedoMeterPointer2.y -= this.speedoMeterPointer2.displayHeight * 0.3;
@@ -172,14 +174,14 @@ export default class HUD {
           },
         )
         .setOrigin(0.5, 1)
-        .setDepth(10001);
+        .setDepth(HUD_DEPTH + 10001);
 
       this.shownKmh2 = 60;
     }
 
     this.statsBackground = this.scene.add
       .image(0 * this.scaleFactor, 0 * this.scaleFactor, 'stats-border')
-      .setDepth(4)
+      .setDepth(HUD_DEPTH + 4)
       .setScale(0.3 * this.scaleFactor)
       .setOrigin(0);
 
@@ -201,7 +203,7 @@ export default class HUD {
     frame.fillRect(x, y, displayWidth, displayHeight);
     frame.lineStyle(10, 0x000000, 1);
     frame.strokeRect(x, y, displayWidth, displayHeight);
-    frame.setDepth(1);
+    frame.setDepth(HUD_DEPTH + 1);
   }
 
   updateSpeedometer(car, shownKmh, speedText, pointer, smoothing) {
@@ -313,10 +315,10 @@ export default class HUD {
     const icon = this.scene.add
       .image(0, 180 * this.scaleFactor, texture)
       .setScale(scale * this.scaleFactor)
-      .setDepth(10);
+      .setDepth(HUD_DEPTH + 10);
 
     const overlay = this.scene.add.graphics();
-    overlay.setDepth(11);
+    overlay.setDepth(HUD_DEPTH + 11);
 
     const powerup = {
       icon,
@@ -420,7 +422,7 @@ export default class HUD {
     const icon = this.scene.add
       .image(0, 0, 'extraLife')
       .setScale(0.02 * this.scaleFactor)
-      .setDepth(10);
+      .setDepth(HUD_DEPTH + 10);
 
     const powerup = {
       icon,
